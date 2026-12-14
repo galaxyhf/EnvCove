@@ -110,15 +110,15 @@ export function AccountSettings({
   }
 
   return (
-    <Tabs defaultValue="profile">
-      <TabsList className="mb-3 grid h-auto w-full max-w-sm grid-cols-3">
-        <TabsTrigger value="profile">Perfil</TabsTrigger>
-        <TabsTrigger value="security">Segurança</TabsTrigger>
-        <TabsTrigger value="sessions">Sessões</TabsTrigger>
+    <Tabs defaultValue="profile" className="items-stretch gap-4 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-5">
+      <TabsList className="grid h-auto w-full grid-cols-3 p-1 lg:grid-cols-1">
+        <TabsTrigger className="min-h-10 lg:justify-start lg:px-3" value="profile">Perfil</TabsTrigger>
+        <TabsTrigger className="min-h-10 lg:justify-start lg:px-3" value="security">Segurança</TabsTrigger>
+        <TabsTrigger className="min-h-10 lg:justify-start lg:px-3" value="sessions">Sessões</TabsTrigger>
       </TabsList>
       <TabsContent value="profile">
         <Card>
-          <CardHeader>
+          <CardHeader className="border-b">
             <CardTitle>Perfil</CardTitle>
             <CardDescription>
               Atualize a identidade exibida no dashboard e na auditoria.
@@ -178,7 +178,7 @@ export function AccountSettings({
       </TabsContent>
       <TabsContent value="security">
         <Card>
-          <CardHeader>
+          <CardHeader className="border-b">
             <CardTitle>Alterar senha</CardTitle>
             <CardDescription>
               A alteração encerra todas as outras sessões da conta.
@@ -238,7 +238,7 @@ export function AccountSettings({
       </TabsContent>
       <TabsContent value="sessions">
         <Card>
-          <CardHeader>
+          <CardHeader className="border-b">
             <CardTitle>Sessões ativas</CardTitle>
             <CardDescription>
               Navegadores autorizados a acessar esta conta.

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CodeSnippet } from "@/components/CodeSnippet";
 import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import { formatDate } from "@/lib/date-time";
 type Token = {
@@ -196,7 +197,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
         </Dialog>
       </WorkspaceHeading>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(15rem,1fr)] xl:items-start">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(15rem,1fr)] xl:items-start">
         <section className="min-w-0 rounded-xl border bg-card" aria-labelledby="token-list-title">
           <div className="border-b px-4 py-3 sm:px-5">
             <h2 id="token-list-title" className="font-semibold">Tokens emitidos</h2>
@@ -240,12 +241,12 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
             </div>
           )}
         </section>
-        <aside className="rounded-xl border bg-card p-4 sm:p-5">
+        <aside className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
           <h2 className="font-semibold">Conectar o terminal</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">Instale a CLI e cole o token quando o login pedir.</p>
-          <pre className="mt-4 overflow-x-auto rounded-lg border bg-background p-3 font-mono text-xs leading-6"><code>{`npm install -g envcove
-envcove login
-envcove whoami`}</code></pre>
+          <CodeSnippet className="mt-4">{`npm install -g envcove
+envcove login --url https://envcove.site
+envcove whoami`}</CodeSnippet>
         </aside>
       </div>
       <AlertDialog

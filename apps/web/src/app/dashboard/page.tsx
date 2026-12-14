@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Braces,
   FolderKanban,
+  Layers3,
   TerminalSquare,
 } from "lucide-react";
 import {
@@ -24,9 +25,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { getAuditActionLabel } from "@/lib/audit-label";
 import { formatDate } from "@/lib/date-time";
@@ -124,175 +122,136 @@ export default async function Page() {
   const variablesWithoutDescription = secretRows.filter(
     (secret) => !secret.description.trim(),
   );
-  const attentionCount =
-    inconsistentProjects.length +
-    variablesWithoutDescription.length +
-    unusedTokens.length;
+  const attentionItems = [
+    ...inconsistentProjects.map(({ project, count }) => ({
+      href: `/dashboard/projects/${project.id}/compare`,
+      title: project.name,
+      detail: `${count} ${count === 1 ? "chave ausente" : "chaves ausentes"} entre os ambientes.`,
+      icon: AlertTriangle,
+    })),
+    ...(variablesWithoutDescription.length ? [{
+      href: "/dashboard/projects",
+      title: "Variáveis sem descrição",
+      detail: `${variablesWithoutDescription.length} ${variablesWithoutDescription.length === 1 ? "variável precisa" : "variáveis precisam"} de descrição.`,
+      icon: Braces,
+    }] : []),
+    ...(unusedTokens.length ? [{
+      href: "/dashboard/cli-tokens",
+      title: "Tokens nunca usados",
+      detail: `${unusedTokens.length} ${unusedTokens.length === 1 ? "token ainda não acessou" : "tokens ainda não acessaram"} a CLI.`,
+      icon: TerminalSquare,
+    }] : []),
+  ];
 
   return (
-    <div>
-      <WorkspaceHeading
-        title="Visão geral"
-        description="Veja projetos recentes, pendências e atividades do seu cofre."
-      >
+    <>
+      <WorkspaceHeading title="Visão geral" description="Acesse seus projetos e veja o que mudou no cofre.">
         {projectRows.length > 0 && <ProjectCreateDialog />}
       </WorkspaceHeading>
 
       {!projectRows.length ? (
-        <Card>
-          <CardContent className="flex flex-col items-center py-16 text-center">
-            <FolderKanban className="mb-4 size-7 text-primary" />
-            <h2 className="font-medium">Crie seu primeiro projeto</h2>
-            <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              O EnvCove criará os ambientes de Desenvolvimento e Produção para
-              você começar a importar variáveis.
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center px-5 py-14 text-center sm:py-20">
+            <FolderKanban aria-hidden="true" className="mb-4 size-7 text-primary" />
+            <h2 className="text-xl font-semibold">Crie seu primeiro projeto</h2>
+            <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+              Seu projeto já começa com dois ambientes, Desenvolvimento e Produção, prontos para receber variáveis.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <ProjectCreateDialog />
-              <Button variant="outline" asChild>
-                <Link href="/dashboard/cli-tokens">
-                  <TerminalSquare />
-                  Configurar CLI
-                </Link>
-              </Button>
+              <Button variant="outline" asChild><Link href="/dashboard/cli-tokens"><TerminalSquare /> Configurar CLI</Link></Button>
             </div>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Atenção agora</CardTitle>
-              <CardDescription>
-                {attentionCount
-                  ? `${attentionCount} pontos que merecem revisão.`
-                  : "Nenhuma pendência detectada no espaço de trabalho."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {inconsistentProjects.map(({ project, count }) => (
-                <Link
-                  key={project.id}
-                  href={`/dashboard/projects/${project.id}/compare`}
-                  className="flex items-center justify-between gap-4 border-b p-4 hover:bg-muted/40"
-                >
-                  <div className="flex min-w-0 gap-3">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-                    <div>
-                      <p className="text-sm font-medium">{project.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {count} {count === 1 ? "chave ausente" : "chaves ausentes"}{" "}
-                        entre os ambientes.
-                      </p>
+        <div className="grid gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,0.5fr)] lg:gap-x-8 xl:gap-x-12">
+          <div className="min-w-0 space-y-8">
+            <section aria-labelledby="overview-projects">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                <h2 id="overview-projects" className="text-xl font-semibold tracking-tight">Projetos recentes</h2>
+                <Link href="/dashboard/projects" className="rounded-sm text-sm text-primary hover:underline">Ver todos os projetos</Link>
+              </div>
+              <div className="overflow-hidden rounded-xl border bg-card">
+                <dl className="grid grid-cols-3 border-b bg-background">
+                  {([
+                    [FolderKanban, "Projetos", projectRows.length],
+                    [Layers3, "Ambientes", environmentRows.length],
+                    [Braces, "Variáveis", secretRows.length],
+                  ] as const).map(([Icon, label, total]) => (
+                    <div key={label} className="flex min-w-0 flex-col-reverse gap-x-2 border-r px-3 py-3 last:border-0 sm:flex-row sm:items-center sm:px-5">
+                      <dt className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+                        <Icon aria-hidden="true" className="hidden size-4 shrink-0 text-primary sm:block" /> {label}
+                      </dt>
+                      <dd className="text-base font-semibold tabular-nums">{total}</dd>
                     </div>
-                  </div>
-                  <ArrowRight className="size-4 shrink-0" />
-                </Link>
-              ))}
-              {variablesWithoutDescription.length ? (
-                <Link
-                  href="/dashboard/projects"
-                  className="flex items-center justify-between gap-4 border-b p-4 hover:bg-muted/40"
-                >
-                  <div className="flex min-w-0 gap-3">
-                    <Braces className="mt-0.5 size-4 shrink-0" />
-                    <div>
-                      <p className="text-sm font-medium">Variáveis sem descrição</p>
-                      <p className="text-xs text-muted-foreground">
-                        {variablesWithoutDescription.length} variáveis precisam de
-                        contexto para facilitar manutenção e auditoria.
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="size-4 shrink-0" />
-                </Link>
-              ) : null}
-              {unusedTokens.length ? (
-                <Link
-                  href="/dashboard/cli-tokens"
-                  className="flex items-center justify-between gap-4 border-b p-4 hover:bg-muted/40"
-                >
-                  <div className="flex min-w-0 gap-3">
-                    <TerminalSquare className="mt-0.5 size-4 shrink-0" />
-                    <div>
-                      <p className="text-sm font-medium">Tokens nunca usados</p>
-                      <p className="text-xs text-muted-foreground">
-                        {unusedTokens.length} tokens ainda não acessaram a CLI.
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="size-4 shrink-0" />
-                </Link>
-              ) : null}
-              {!attentionCount ? (
-                <p className="p-8 text-center text-sm text-muted-foreground">
-                  Ambientes consistentes, variáveis documentadas e tokens em uso.
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
+                  ))}
+                </dl>
+                <ul className="divide-y">
+                  {projectSummaries.map((project) => (
+                    <li key={project.id}>
+                      <Link href={`/dashboard/projects/${project.id}`} className="flex items-center gap-3 px-3 py-4 outline-offset-[-3px] hover:bg-accent/70 sm:px-5">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-md border bg-background text-primary">
+                          <FolderKanban aria-hidden="true" className="size-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold wrap-anywhere">{project.name}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {project.environmentCount} {project.environmentCount === 1 ? "ambiente" : "ambientes"} · {project.secretCount} {project.secretCount === 1 ? "variável" : "variáveis"}
+                          </p>
+                        </div>
+                        <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+            <section aria-labelledby="overview-attention">
+              <h2 id="overview-attention" className="mb-3 text-xl font-semibold tracking-tight">Pendências</h2>
+              {attentionItems.length ? (
+                <ul className="divide-y border-y">
+                  {attentionItems.map(({ href, title, detail, icon: Icon }) => (
+                    <li key={href}>
+                      <Link href={href} className="flex items-start gap-3 rounded-sm px-2 py-3.5 hover:bg-accent/70">
+                        <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium wrap-anywhere">{title}</p>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="border-y py-4 text-sm text-muted-foreground">Nenhuma pendência no cofre.</p>}
+            </section>
+          </div>
+          <section aria-labelledby="overview-activity" className="min-w-0 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8 xl:pl-10">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+              <h2 id="overview-activity" className="text-xl font-semibold tracking-tight">Atividade recente</h2>
+              <Link href="/dashboard/activity" className="rounded-sm text-sm text-primary hover:underline">Ver histórico</Link>
+            </div>
+            {activity.length ? (
+              <ol className="ml-1 border-l">
+                {activity.map((item) => {
+                  const href = item.projectId
+                    ? `/dashboard/projects/${item.projectId}${item.environmentId ? `?env=${item.environmentId}` : ""}`
+                    : "/dashboard/activity";
 
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Projetos recentes</CardTitle>
-              <CardDescription>Continue de onde parou.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {projectSummaries.map((project) => (
-                <Link
-                  key={project.id}
-                  href={`/dashboard/projects/${project.id}`}
-                  className="flex items-center justify-between gap-4 border-b p-4 last:border-0 hover:bg-muted/40"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{project.name}</p>
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">
-                      {project.environmentCount} ambientes · {project.secretCount}{" "}
-                      variáveis
-                    </p>
-                  </div>
-                  <ArrowRight className="size-4 shrink-0" />
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
+                  return (
+                    <li key={item.id} className="relative pb-2 pl-3 before:absolute before:top-3.5 before:-left-1 before:size-2 before:rounded-full before:border before:border-primary before:bg-background">
+                      <Link href={href} className="block rounded-md px-2 py-2 hover:bg-accent/70">
+                        <time dateTime={item.createdAt.toISOString()} className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</time>
+                        <p className="mt-1 text-sm font-medium">{getAuditActionLabel(item.action)}</p>
+                        <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">{Object.values(item.metadata).join(" · ") || "Espaço de trabalho"}</p>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <p className="text-sm text-muted-foreground">Nenhum evento registrado ainda.</p>}
+          </section>
         </div>
       )}
-
-      {activity.length ? (
-        <Card className="mt-6">
-          <CardHeader className="border-b">
-            <CardTitle>Atividade recente</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {activity.map((item) => {
-              const href = item.projectId
-                ? `/dashboard/projects/${item.projectId}${item.environmentId ? `?env=${item.environmentId}` : ""}`
-                : "/dashboard/activity";
-              return (
-                <Link
-                  key={item.id}
-                  href={href}
-                  className="flex items-start justify-between gap-4 border-b p-4 last:border-0 hover:bg-muted/40"
-                >
-                  <div>
-                    <p className="text-sm font-medium">
-                      {getAuditActionLabel(item.action)}
-                    </p>
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">
-                      {Object.values(item.metadata).join(" · ") ||
-                        "Espaço de trabalho"}
-                    </p>
-                  </div>
-                  <time className="shrink-0 text-xs text-muted-foreground">
-                    {formatDate(item.createdAt)}
-                  </time>
-                </Link>
-              );
-            })}
-          </CardContent>
-        </Card>
-      ) : null}
-    </div>
+    </>
   );
 }

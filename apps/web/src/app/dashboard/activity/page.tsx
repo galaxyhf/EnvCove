@@ -102,6 +102,7 @@ export default async function Page({
 
       <Card className="mb-6">
         <CardContent>
+          <h2 className="mb-4 font-semibold">Filtros</h2>
           <form
             key={filtersKey}
             className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(9rem,auto)_minmax(9rem,auto)]"
@@ -202,6 +203,10 @@ export default async function Page({
 
       <Card>
         <CardContent className="p-0">
+          <div className="flex items-center justify-between gap-3 border-b px-4 pb-3">
+            <h2 className="font-semibold">Eventos</h2>
+            <span className="rounded-md bg-muted px-2.5 py-1 text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? "resultado" : "resultados"}</span>
+          </div>
           {rows.length ? (
             rows.map((item) => (
               <Link

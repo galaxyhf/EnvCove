@@ -51,7 +51,7 @@ export function ProjectSecretSearch({
 
   return (
     <>
-      <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:justify-between">
+      <div className="flex flex-col gap-3 border-b bg-muted/35 p-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="relative max-w-sm flex-1">
           <Search
             aria-hidden="true"
@@ -61,7 +61,7 @@ export function ProjectSecretSearch({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="pl-9"
+            className="h-9 bg-card pl-9"
             placeholder="Buscar chaves"
             aria-label="Buscar chaves"
             autoComplete="off"

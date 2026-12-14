@@ -11,6 +11,7 @@ import {
   secrets,
 } from "@envcove/db";
 import { requireDashboardUser } from "@/lib/authorization";
+import { formatDate } from "@/lib/date-time";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProjectCreateDialog } from "@/components/project-create-dialog";
 export const dynamic = "force-dynamic";
@@ -37,27 +38,27 @@ export default async function Page() {
         {rows.length > 0 && <ProjectCreateDialog />}
       </WorkspaceHeading>
       {rows.length ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map((p) => (
-            <Link key={p.id} href={`/dashboard/projects/${p.id}`}>
-              <Card className="h-full transition-colors hover:border-primary/50">
-                <CardContent className="p-5">
-                  <div className="flex justify-between">
-                    <FolderKanban aria-hidden="true" className="size-5 text-primary" />
-                    <ArrowRight className="size-4" />
-                  </div>
-                  <h2 className="mt-5 font-medium">{p.name}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {p.description || "Sem descrição"}
-                  </p>
-                  <p className="mt-5 border-t pt-4 font-mono text-xs text-muted-foreground">
-                    {p.environments} ambientes · {p.secrets} variáveis
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          {rows.map((project) => (
+            <li key={project.id}>
+              <Link href={`/dashboard/projects/${project.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-4 outline-offset-[-3px] transition-colors hover:bg-accent/50 sm:px-5 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] lg:gap-x-5">
+                <span className="row-span-2 grid size-9 place-items-center rounded-md bg-accent text-primary lg:row-span-1">
+                  <FolderKanban aria-hidden="true" className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-semibold wrap-anywhere">{project.name}</h2>
+                  {project.description && <p className="mt-1 line-clamp-2 text-sm wrap-anywhere text-muted-foreground">{project.description}</p>}
+                </div>
+                <span className="col-start-2 row-start-2 flex flex-wrap gap-x-2 text-xs text-muted-foreground lg:col-start-auto lg:row-start-auto">
+                  <span>{project.environments} {project.environments === 1 ? "ambiente" : "ambientes"}</span>
+                  <span>{project.secrets} {project.secrets === 1 ? "variável" : "variáveis"}</span>
+                </span>
+                <time dateTime={project.updatedAt.toISOString()} className="hidden text-xs text-muted-foreground lg:block">{formatDate(project.updatedAt)}</time>
+                <ArrowRight aria-hidden="true" className="col-start-3 row-span-2 row-start-1 size-4 text-primary lg:col-start-auto lg:row-span-1 lg:row-start-auto" />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <Card>
           <CardContent className="flex flex-col items-center py-16 text-center">

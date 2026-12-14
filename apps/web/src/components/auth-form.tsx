@@ -100,12 +100,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       {mode === "register" && (
         <div className="space-y-2">
           <Label htmlFor="name">Nome</Label>
-          <Input id="name" name="name" autoComplete="name" maxLength={80} required />
+          <Input className="h-11 bg-background" id="name" name="name" autoComplete="name" maxLength={80} required />
         </div>
       )}
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
         <Input
+          className="h-11 bg-background"
           id="email"
           name="email"
           type="email"
@@ -118,6 +119,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <div className="space-y-2">
         <Label htmlFor="password">Senha</Label>
         <Input
+          className="h-11 bg-background"
           id="password"
           name="password"
           type="password"

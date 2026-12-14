@@ -1,15 +1,15 @@
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
   Braces,
   Clock3,
-  Folder,
   GitCompareArrows,
   LockKeyhole,
   ScrollText,
   Terminal,
 } from "lucide-react";
+import { BlueprintSurface } from "@/components/BlueprintSurface";
+import { VaultPreview } from "@/components/VaultPreview";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +24,7 @@ const features = [
   [LockKeyhole, "Criptografia por padrão", "Cada valor é criptografado com AES-256-GCM antes de chegar ao PostgreSQL."],
   [Braces, "Ambientes por projeto", "Organize desenvolvimento, homologação e produção com seus próprios conjuntos de variáveis."],
   [Terminal, "CLI no seu fluxo", "Baixe um .env ou injete as variáveis diretamente no processo que você vai executar."],
-  [Clock3, "Histórico de versões", "Consulte as alterações e restaure uma versão anterior quando precisar."],
+  [Clock3, "Histórico de versões", "Consulte versões anteriores para entender quando uma variável mudou."],
   [ScrollText, "Auditoria de atividade", "Acompanhe mudanças, revelações e exportações sem registrar os valores na trilha de auditoria."],
   [GitCompareArrows, "Comparação de ambientes", "Encontre chaves ausentes entre ambientes sem abrir os valores."],
 ] as const;
@@ -37,14 +37,14 @@ const workflow = [
     caption: "Conecte seu projeto",
     commands: [
       ["npm install -g envcove", "Instale a CLI."],
-      ["envcove login", "Autentique-se com o token criado no painel."],
+      ["envcove login --url https://envcove.site", "Autentique-se com o token criado no painel."],
       ["envcove init", "Vincule o repositório a um projeto e ambiente."],
     ],
   },
   {
     id: "protect",
     title: "Proteja",
-    description: "O EnvCove criptografa os valores antes de armazená-los. Use o histórico para acompanhar mudanças e restaurar versões.",
+    description: "O EnvCove criptografa os valores antes de armazená-los. Use o histórico para consultar as mudanças de cada variável.",
     caption: "Variáveis no cofre",
     commands: [
       ["envcove environments", "Confira os ambientes do projeto."],
@@ -93,7 +93,7 @@ const comparison = [
   ["Organização", "Projetos e ambientes em um painel", "Arquivos separados e convenções locais"],
   ["Armazenamento", "Valores criptografados no banco", "Valores em texto no arquivo"],
   ["Entrega", "Download ou injeção no processo pela CLI", "Cópia e atualização manuais"],
-  ["Histórico", "Versões recuperáveis e trilha de atividade", "Histórico depende do fluxo adotado"],
+  ["Histórico", "Histórico de versões e trilha de atividade", "Histórico depende do fluxo adotado"],
   ["Acesso", "Tokens individuais e revogáveis para a CLI", "Acesso depende de como o arquivo é compartilhado"],
 ] as const;
 
@@ -103,46 +103,8 @@ const security = [
   ["Auditoria sem valores", "A trilha registra ações de revelação, exportação e uso da CLI. Os valores ficam ocultos até que você peça para acessá-los."],
 ] as const;
 
-const demoKeys = ["DATABASE_URL", "AUTH_SECRET", "STRIPE_SECRET_KEY"];
-const sectionSpacing = "mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-24";
-const heading = "text-balance text-3xl font-semibold tracking-tight sm:text-4xl";
-
-const VaultPreview = () => (
-  <figure className="landing-vault relative mx-auto w-full max-w-xl rounded-xl border bg-card shadow-[0_12px_0_-5px_var(--background),0_12px_0_-4px_var(--border)] before:absolute before:top-0 before:left-5 before:h-0.5 before:w-14 before:bg-primary motion-safe:animate-[landing-vault-in_650ms_cubic-bezier(0.22,1,0.36,1)_both]">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
-      <span className="flex items-center gap-2 text-sm font-medium">
-        <Folder aria-hidden="true" className="size-4 text-primary" /> storefront <span className="font-mono text-muted-foreground">/.env</span>
-      </span>
-      <span className="rounded-sm border border-primary/30 bg-primary/10 px-2 py-1 font-mono text-xs text-primary">
-        Produção
-      </span>
-    </div>
-    <div className="p-4 sm:p-6">
-      <div className="mb-3 flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>Variável</span>
-        <span>Valor armazenado</span>
-      </div>
-      <div className="overflow-hidden rounded-md border bg-background">
-        {demoKeys.map((key) => (
-          <div key={key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-4 last:border-0 sm:px-4">
-            <code className="flex items-center gap-2 text-[11px] sm:text-xs">
-              <Braces aria-hidden="true" className="size-3.5 shrink-0 text-primary/75" />
-              {key}
-            </code>
-            <span className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="sr-only">Valor oculto</span>
-              <span aria-hidden="true" className="tracking-[0.13em]">••••••••</span>
-              <LockKeyhole aria-hidden="true" className="size-3" />
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-    <figcaption className="border-t px-5 py-3 text-xs text-muted-foreground sm:px-6">
-      Prévia do cofre com dados fictícios
-    </figcaption>
-  </figure>
-);
+const sectionSpacing = "mx-auto max-w-7xl px-5 py-18 sm:px-8 lg:px-12 lg:py-24";
+const heading = "text-balance text-3xl font-semibold tracking-[-0.055em] sm:text-5xl";
 
 const Home = () => (
   <div className="landing min-h-screen bg-background text-foreground">
@@ -150,7 +112,7 @@ const Home = () => (
       <div className="landing-progress pointer-events-none absolute inset-x-0 -bottom-px hidden h-0.5 origin-left bg-primary scroll-motion:block scroll-motion:animate-[landing-progress-fill_linear_both] scroll-motion:[animation-timeline:scroll(root_block)]" aria-hidden="true" />
       <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-3 px-5 py-3 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:px-12">
         <Brand />
-        <nav aria-label="Seções da página" className="col-span-2 row-start-2 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2 text-sm text-muted-foreground lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mt-0 lg:justify-center lg:gap-x-5 lg:border-0 lg:pt-0">
+        <nav aria-label="Seções da página" className="col-span-2 row-start-2 mt-2 flex flex-wrap items-center gap-x-3 gap-y-0 border-t pt-1 text-xs text-muted-foreground sm:text-sm lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mt-0 lg:justify-center lg:gap-x-5 lg:border-0 lg:pt-0">
           {sectionLinks.map(([href, label]) => (
             <a key={href} href={href} className="inline-flex min-h-9 items-center rounded-sm hover:text-foreground">
               {label}
@@ -164,55 +126,46 @@ const Home = () => (
       </div>
     </header>
     <main>
-      <section className="border-b bg-public-surface">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-10 lg:px-12 lg:py-[92px]">
-          <div className="min-w-0">
-            <p className="mb-6 border-b pb-2 flex w-fit items-center gap-2 text-sm font-medium text-primary">
-              <LockKeyhole aria-hidden="true" className="size-4" /> Do painel ao terminal
-            </p>
-            <h1 className="max-w-[14ch] text-balance text-[clamp(2.3rem,5.6vw,5rem)] leading-[1.02] font-semibold tracking-[-0.055em]">
-              Variáveis de ambiente, sem improviso.
+      <section aria-labelledby="hero-title" className="border-b">
+        <BlueprintSurface className="px-4 pt-13 pb-10 sm:px-8 sm:pt-20 sm:pb-16 lg:pt-22">
+          <div className="mx-auto max-w-5xl text-center">
+            <h1 id="hero-title" className="text-balance text-[clamp(2.9rem,7.6vw,7.5rem)] leading-[0.92] font-semibold tracking-[-0.065em]">
+              Do cofre ao terminal.
             </h1>
-            <p className="mt-6 max-w-[45ch] text-base leading-7 text-muted-foreground sm:text-lg">
-              Centralize variáveis criptografadas, separe cada ambiente e recupere os segredos direto no terminal com a CLI do EnvCove.
+            <p className="mx-auto mt-5 max-w-[45ch] text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
+              Centralize as variáveis de cada ambiente e carregue os segredos no processo com a CLI do EnvCove.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" asChild><Link href="/register">Criar meu cofre <ArrowRight /></Link></Button>
-              <Button size="lg" variant="outline" asChild><Link href="/docs">Ler a documentação</Link></Button>
+            <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+              <Button className="h-11" asChild><Link href="/register">Criar meu cofre <ArrowRight /></Link></Button>
+              <Button className="h-11" variant="outline" asChild><Link href="/docs"><Terminal /> Documentação da CLI</Link></Button>
             </div>
-            <a href="#fluxo" className="mt-6 inline-flex min-h-9 items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-primary">
-              <ArrowDown aria-hidden="true" className="size-4" /> Ver o fluxo na prática
-            </a>
           </div>
-          <div className="relative isolate min-w-0 py-4 before:pointer-events-none before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:bg-[radial-gradient(circle,#647361_1px,transparent_1px)] before:bg-size-[1rem_1rem] before:[mask-image:radial-gradient(ellipse,black_30%,transparent_78%)]">
-            <VaultPreview />
-          </div>
-        </div>
+          <div className="mt-9 sm:mt-13"><VaultPreview /></div>
+        </BlueprintSurface>
       </section>
 
       <section id="recursos" className={`${sectionSpacing} scroll-mt-10`}>
-        <div className="grid gap-8 lg:grid-cols-[0.65fr_1.35fr] lg:gap-14">
-          <h2 className={heading}>Uma fonte para todos os ambientes</h2>
-          <ul className="grid border-y sm:grid-cols-2">
-            {features.map(([Icon, title, description]) => (
-              <li key={title} className="border-b px-0 py-5 last:border-b-0 sm:px-5 sm:nth-[5]:border-b-0 sm:odd:border-r sm:odd:pl-0">
-                <h3 className="flex items-center gap-3 text-sm font-semibold sm:text-base">
-                  <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" /> {title}
-                </h3>
-                <p className="mt-2 max-w-[42ch] pl-7 text-sm leading-6 text-muted-foreground">{description}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <h2 className={heading}>Uma fonte para todos os ambientes</h2>
+        <ul className="mt-8 grid divide-y border-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+          {features.map(([Icon, title, description]) => (
+            <li key={title} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2 px-1 py-6 sm:border-b sm:px-5 sm:nth-last-[-n+2]:border-b-0 lg:nth-last-[-n+3]:border-b-0">
+              <span className="row-span-2 grid size-9 place-items-center rounded-md border bg-card text-primary">
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
+              <h3 className="font-semibold">{title}</h3>
+              <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section id="fluxo" className="scroll-mt-10 border-y bg-card">
+      <section id="fluxo" className="scroll-mt-10 border-y bg-public-surface">
         <div className={sectionSpacing}>
           <h2 className={heading}>Como funciona</h2>
           <div className="landing-story mt-8 lg:mt-10 story-motion:grid story-motion:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] story-motion:gap-[clamp(2rem,5vw,5rem)] story-motion:[view-timeline-name:--envcove-workflow]">
             <ol className="landing-steps">
               {workflow.map((step, index) => (
-                <li key={step.id} className="border-t py-5 last:border-b story-motion:grid story-motion:min-h-[clamp(15rem,52svh,28rem)] story-motion:content-center">
+                <li key={step.id} className="border-t py-5 last:border-b story-motion:grid story-motion:min-h-[clamp(12rem,43svh,24rem)] story-motion:content-center">
                   <div className="flex gap-4">
                     <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-sm border border-primary/35 font-mono text-xs text-primary">
                       0{index + 1}
@@ -284,7 +237,7 @@ const Home = () => (
         </div>
       </section>
 
-      <section id="seguranca" className="scroll-mt-10 border-y bg-card/45">
+      <section id="seguranca" className="scroll-mt-10 border-y bg-card">
         <div className={`${sectionSpacing} grid gap-9 lg:grid-cols-[0.9fr_1fr] lg:gap-16`}>
           <div>
             <LockKeyhole aria-hidden="true" className="mb-5 size-6 text-primary" />
@@ -308,7 +261,7 @@ const Home = () => (
       </section>
 
       <section className={sectionSpacing}>
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border border-s-[3px] border-s-primary bg-card px-5 py-8 sm:px-9 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border bg-card px-5 py-8 text-foreground sm:px-9 sm:py-12">
           <div>
             <h2 className={heading}>Crie o cofre do seu primeiro projeto</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">

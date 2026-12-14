@@ -60,7 +60,7 @@ export default async function Page({
         description="Veja se cada chave está presente nos ambientes. Os valores permanecem ocultos."
       >
         {inconsistentKeys.length > 0 && (
-          <p className="flex items-center gap-2 text-sm text-destructive">
+          <p className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
             <AlertTriangle className="size-4" />
             {inconsistentKeys.length} {inconsistentKeys.length === 1 ? "chave inconsistente" : "chaves inconsistentes"}
           </p>
@@ -98,8 +98,12 @@ export default async function Page({
       ) : (
         <Card>
           <CardContent>
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><Check aria-hidden="true" className="size-4 text-primary" /> Chave presente</span>
+              <span className="inline-flex items-center gap-1.5"><Minus aria-hidden="true" className="size-4 text-destructive" /> Chave ausente</span>
+            </div>
             <div tabIndex={0} role="region" aria-label="Comparação de chaves por ambiente" className="relative max-w-full overflow-x-auto rounded-lg">
-            <table className="w-full min-w-xl text-sm">
+            <table className="w-full min-w-104 text-sm">
               <thead>
                 <tr className="border-b bg-muted/30">
                   <th className="sticky left-0 z-10 bg-card px-4 py-3 text-left font-medium">
@@ -108,7 +112,7 @@ export default async function Page({
                   {environmentRows.map((environment) => (
                     <th
                       key={environment.id}
-                      className="min-w-36 px-4 py-3 text-center font-medium"
+                      className="min-w-28 px-4 py-3 text-center font-medium"
                     >
                       <Link
                         className="hover:underline"

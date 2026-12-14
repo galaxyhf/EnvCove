@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "EnvCove — Variáveis sob controle",
+    default: "EnvCove — Do cofre ao terminal",
     template: "%s · EnvCove",
   },
   description:
