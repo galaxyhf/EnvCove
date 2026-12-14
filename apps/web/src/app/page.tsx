@@ -1,451 +1,331 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import {
+  ArrowDown,
   ArrowRight,
   Braces,
-  Check,
   Clock3,
+  Folder,
   GitCompareArrows,
-  KeyRound,
   LockKeyhole,
   ScrollText,
   Terminal,
 } from "lucide-react";
+import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
-import { HomeScrollEffects } from "@/components/home-scroll-effects";
+
+const sectionLinks = [
+  ["#recursos", "Recursos"],
+  ["#fluxo", "Como funciona"],
+  ["#comparativo", "Comparativo"],
+  ["#seguranca", "Segurança"],
+] as const;
 
 const features = [
-  [
-    LockKeyhole,
-    "Criptografia por padrão",
-    "AES-256-GCM antes de qualquer secret chegar ao PostgreSQL.",
-  ],
-  [
-    Braces,
-    "Ambientes isolados",
-    "Development, staging e production organizados por projeto.",
-  ],
-  [
-    Terminal,
-    "CLI no seu fluxo",
-    "Puxe um .env ou execute comandos sem criar arquivos locais.",
-  ],
-  [
-    Clock3,
-    "Histórico imutável",
-    "Cada edição cria uma versão recuperável e auditável.",
-  ],
-  [
-    ScrollText,
-    "Auditoria segura",
-    "Saiba quem fez o quê sem registrar valores sensíveis.",
-  ],
-  [
-    GitCompareArrows,
-    "Compare ambientes",
-    "Encontre chaves ausentes sem revelar valores.",
-  ],
+  [LockKeyhole, "Criptografia por padrão", "Cada valor é criptografado com AES-256-GCM antes de chegar ao PostgreSQL."],
+  [Braces, "Ambientes por projeto", "Organize desenvolvimento, homologação e produção com seus próprios conjuntos de variáveis."],
+  [Terminal, "CLI no seu fluxo", "Baixe um .env ou injete as variáveis diretamente no processo que você vai executar."],
+  [Clock3, "Histórico de versões", "Consulte as alterações e restaure uma versão anterior quando precisar."],
+  [ScrollText, "Auditoria de atividade", "Acompanhe mudanças, revelações e exportações sem registrar os valores na trilha de auditoria."],
+  [GitCompareArrows, "Comparação de ambientes", "Encontre chaves ausentes entre ambientes sem abrir os valores."],
 ] as const;
 
 const workflow = [
-  [
-    "Organize",
-    "Crie projetos e separe development, staging e production sem misturar contextos.",
-  ],
-  [
-    "Proteja",
-    "Cada valor é criptografado no servidor antes de chegar ao PostgreSQL.",
-  ],
-  [
-    "Entregue",
-    "Use a CLI para gerar um arquivo local ou iniciar o processo com os secrets em memória.",
-  ],
+  {
+    id: "organize",
+    title: "Organize",
+    description: "Crie um projeto e separe as variáveis por ambiente. Importe um .env existente ou exporte um ambiente pelo painel.",
+    caption: "Conecte seu projeto",
+    commands: [
+      ["npm install -g envcove", "Instale a CLI."],
+      ["envcove login", "Autentique-se com o token criado no painel."],
+      ["envcove init", "Vincule o repositório a um projeto e ambiente."],
+    ],
+  },
+  {
+    id: "protect",
+    title: "Proteja",
+    description: "O EnvCove criptografa os valores antes de armazená-los. Use o histórico para acompanhar mudanças e restaurar versões.",
+    caption: "Variáveis no cofre",
+    commands: [
+      ["envcove environments", "Confira os ambientes do projeto."],
+    ],
+    output: ["development", "staging", "production"],
+  },
+  {
+    id: "deliver",
+    title: "Entregue",
+    description: "Baixe um arquivo local com pull ou carregue as variáveis no processo com run.",
+    caption: "Variáveis no processo",
+    commands: [
+      ["envcove pull", "Baixe as variáveis do ambiente vinculado."],
+      ["envcove run npm run dev", "Carregue as variáveis ao iniciar o projeto."],
+    ],
+  },
 ] as const;
+
+const TerminalFrame = ({ step }: { step: (typeof workflow)[number] }) => (
+  <div className="grid content-start gap-4 font-mono text-xs leading-6 sm:text-sm">
+    <p className="mb-1 font-sans text-xs text-muted-foreground">{step.caption}</p>
+    {step.commands.map(([command, hint]) => (
+      <div key={command}>
+        <p className="flex gap-2">
+          <span className="text-primary" aria-hidden="true">$</span>
+          <code className="wrap-anywhere">{command}</code>
+        </p>
+        <p className="pl-4 font-sans text-xs text-muted-foreground">{hint}</p>
+      </div>
+    ))}
+    {"output" in step && (
+      <div className="grid gap-1 border-t pt-3 pl-4 text-xs text-muted-foreground">
+        {step.output.map((environment) => <code key={environment}>{environment}</code>)}
+      </div>
+    )}
+  </div>
+);
 
 const comparison = [
-  [
-    "Organização",
-    "Projetos e ambientes reunidos em um painel",
-    "Arquivos separados e convenções locais",
-  ],
-  [
-    "Armazenamento",
-    "AES-256-GCM antes da gravação no banco",
-    "Valores em texto puro no arquivo",
-  ],
-  [
-    "Entrega ao projeto",
-    "CLI com pull ou injeção direta em process.env",
-    "Cópia, download e atualização manuais",
-  ],
-  [
-    "Rastreabilidade",
-    "Histórico e auditoria sem registrar valores",
-    "Sem trilha nativa de alterações",
-  ],
-  [
-    "Acesso pelo terminal",
-    "Tokens armazenados como hash e revogáveis",
-    "Arquivos ou credenciais compartilhados",
-  ],
+  ["Organização", "Projetos e ambientes em um painel", "Arquivos separados e convenções locais"],
+  ["Armazenamento", "Valores criptografados no banco", "Valores em texto no arquivo"],
+  ["Entrega", "Download ou injeção no processo pela CLI", "Cópia e atualização manuais"],
+  ["Histórico", "Versões recuperáveis e trilha de atividade", "Histórico depende do fluxo adotado"],
+  ["Acesso", "Tokens individuais e revogáveis para a CLI", "Acesso depende de como o arquivo é compartilhado"],
 ] as const;
 
-function Brand() {
-  return (
-    <a
-      href="#inicio"
-      aria-label="Voltar ao início"
-      className="flex items-center gap-2.5 font-semibold"
-    >
-      <span className="grid size-7 place-items-center rounded-md border border-primary/25 bg-primary/10">
-        <KeyRound className="size-3.5 text-primary" />
-      </span>
-      EnvCove
-    </a>
-  );
-}
+const security = [
+  ["Criptografia autenticada", "AES-256-GCM com IV aleatório em cada criptografia. Novas gravações também vinculam o valor ao ambiente e à chave da variável."],
+  ["Controle de acesso", "O servidor verifica a titularidade dos recursos. Tokens da CLI são armazenados como hash, podem ser revogados e, quando novos, expiram em até 90 dias."],
+  ["Auditoria sem valores", "A trilha registra ações de revelação, exportação e uso da CLI. Os valores ficam ocultos até que você peça para acessá-los."],
+] as const;
 
-export default function Home() {
-  return (
-    <main id="inicio" className="min-h-screen overflow-x-clip">
-      <HomeScrollEffects />
-      <div className="grid-fade pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px]" />
-      <header className="home-navbar sticky top-0 z-40 border-b">
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
-          <Brand />
-          <div className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-            <a className="home-nav-link" href="#recursos">
-              Recursos
-            </a>
-            <a className="home-nav-link" href="#fluxo">
-              Como funciona
-            </a>
-            <a className="home-nav-link" href="#comparativo">
-              Comparativo
-            </a>
-            <a className="home-nav-link" href="#seguranca">
-              Segurança
-            </a>
+const demoKeys = ["DATABASE_URL", "AUTH_SECRET", "STRIPE_SECRET_KEY"];
+const sectionSpacing = "mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-24";
+const heading = "text-balance text-3xl font-semibold tracking-tight sm:text-4xl";
+
+const VaultPreview = () => (
+  <figure className="landing-vault public-vault-panel relative mx-auto w-full max-w-xl rounded-xl border bg-card">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+      <span className="flex items-center gap-2 text-sm font-medium">
+        <Folder aria-hidden="true" className="size-4 text-primary" /> storefront <span className="font-mono text-muted-foreground">/.env</span>
+      </span>
+      <span className="rounded-sm border border-primary/30 bg-primary/10 px-2 py-1 font-mono text-xs text-primary">
+        Produção
+      </span>
+    </div>
+    <div className="p-4 sm:p-6">
+      <div className="mb-3 flex justify-between gap-2 text-xs text-muted-foreground">
+        <span>Variável</span>
+        <span>Valor armazenado</span>
+      </div>
+      <div className="overflow-hidden rounded-md border bg-background">
+        {demoKeys.map((key) => (
+          <div key={key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-3 py-4 last:border-0 sm:px-4">
+            <code className="flex items-center gap-2 text-[11px] sm:text-xs">
+              <Braces aria-hidden="true" className="size-3.5 shrink-0 text-primary/75" />
+              {key}
+            </code>
+            <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="sr-only">Valor oculto</span>
+              <span aria-hidden="true" className="tracking-[0.13em]">••••••••</span>
+              <LockKeyhole aria-hidden="true" className="size-3" />
+            </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link href="/docs">Documentação</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/login">
-                Entrar <ArrowRight />
-              </Link>
-            </Button>
-          </div>
+        ))}
+      </div>
+    </div>
+    <figcaption className="border-t px-5 py-3 text-xs text-muted-foreground sm:px-6">
+      Prévia do cofre com dados fictícios
+    </figcaption>
+  </figure>
+);
+
+const Home = () => (
+  <div className="landing min-h-screen bg-background text-foreground">
+    <header className="landing-header sticky top-0 z-40 border-b bg-background">
+      <div className="landing-progress" aria-hidden="true" />
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-3 px-5 py-3 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:px-12">
+        <Brand />
+        <nav aria-label="Seções da página" className="col-span-2 row-start-2 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2 text-sm text-muted-foreground lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mt-0 lg:justify-center lg:gap-x-5 lg:border-0 lg:pt-0">
+          {sectionLinks.map(([href, label]) => (
+            <a key={href} href={href} className="inline-flex min-h-9 items-center rounded-sm hover:text-foreground">
+              {label}
+            </a>
+          ))}
         </nav>
-        <nav
-          aria-label="Navegação da página"
-          className="home-nav-mobile mx-auto flex max-w-6xl gap-5 overflow-x-auto border-t border-border/60 px-5 py-2.5 text-xs text-muted-foreground md:hidden"
-        >
-          <a href="#recursos">Recursos</a>
-          <a href="#fluxo">Como funciona</a>
-          <a href="#comparativo">Comparativo</a>
-          <a href="#seguranca">Segurança</a>
-          <Link href="/docs">Documentação</Link>
-        </nav>
-      </header>
-      <section className="hero-section mx-auto grid max-w-6xl gap-14 px-5 pb-24 pt-20 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:pt-28">
-        <div className="hero-copy" data-scroll-reveal="hero-copy">
-          <div className="hero-kicker mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-primary" /> Secrets sob
-            controle, do dashboard ao terminal
-          </div>
-          <h1 className="text-balance text-5xl font-semibold tracking-[-0.055em] sm:text-6xl lg:text-7xl">
-            Variáveis de ambiente,{" "}
-            <span className="text-muted-foreground">sem improviso.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-pretty text-lg leading-8 text-muted-foreground">
-            Centralize, sincronize e recupere secrets diretamente pelo terminal
-            — criptografados, auditáveis e fora do Git.
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg">
-              <Link href="/register">
-                Começar agora <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/docs">Ver documentação</Link>
-            </Button>
-          </div>
-          <div className="mt-8 flex flex-wrap gap-5 text-xs text-muted-foreground">
-            {["AES-256-GCM", "Neon PostgreSQL", "Tokens revogáveis"].map(
-              (x) => (
-                <span key={x} className="flex items-center gap-1.5">
-                  <Check className="size-3.5 text-primary" />
-                  {x}
-                </span>
-              ),
-            )}
-          </div>
+        <div className="col-start-2 row-start-1 flex items-center gap-1 sm:gap-2 lg:col-start-3">
+          <Button className="h-11" variant="ghost" asChild><Link href="/login">Entrar</Link></Button>
+          <Button className="h-11" asChild><Link href="/register">Criar conta</Link></Button>
         </div>
-        <div className="terminal-perspective" data-scroll-reveal="terminal">
-          <div className="terminal-scene overflow-hidden rounded-xl border border-border bg-[#0d0d0d] shadow-2xl shadow-black/50">
-            <div className="flex h-11 items-center gap-1.5 border-b border-border px-4">
-              <span className="size-2.5 rounded-full bg-white/15" />
-              <span className="size-2.5 rounded-full bg-white/10" />
-              <span className="ml-3 font-mono text-[11px] text-muted-foreground">
-                ~/projects/sqlvault
-              </span>
+      </div>
+    </header>
+    <main>
+      <section className="public-surface border-b">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-10 lg:px-12 lg:py-[92px]">
+          <div className="min-w-0">
+            <p className="landing-hero-label mb-6 flex w-fit items-center gap-2 text-sm font-medium text-primary">
+              <LockKeyhole aria-hidden="true" className="size-4" /> Do painel ao terminal
+            </p>
+            <h1 className="max-w-[14ch] text-balance text-[clamp(2.3rem,5.6vw,5rem)] leading-[1.02] font-semibold tracking-[-0.055em]">
+              Variáveis de ambiente, sem improviso.
+            </h1>
+            <p className="mt-6 max-w-[45ch] text-base leading-7 text-muted-foreground sm:text-lg">
+              Centralize variáveis criptografadas, separe cada ambiente e recupere os segredos direto no terminal com a CLI do EnvCove.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button size="lg" asChild><Link href="/register">Criar meu cofre <ArrowRight /></Link></Button>
+              <Button size="lg" variant="outline" asChild><Link href="/docs">Ler a documentação</Link></Button>
             </div>
-            <div className="terminal-content space-y-5 p-7 font-mono text-[13px] leading-6">
-              <div>
-                <p>
-                  <span className="text-primary">$</span> envcove pull
-                </p>
-                <div className="mt-2 text-muted-foreground">
-                  <p>
-                    <span className="text-primary">✓</span> Authenticated
-                  </p>
-                  <p>
-                    <span className="text-primary">✓</span> Project:{" "}
-                    <span className="text-foreground">SQLVault</span>
-                  </p>
-                  <p>
-                    <span className="text-primary">✓</span> Environment:{" "}
-                    <span className="text-foreground">Development</span>
-                  </p>
-                  <p>
-                    <span className="text-primary">✓</span> 8 secrets loaded
-                  </p>
-                  <p>
-                    <span className="text-primary">✓</span> .env.local created
-                  </p>
-                </div>
-              </div>
-              <div className="border-t border-border pt-5">
-                <p>
-                  <span className="text-primary">$</span> envcove run npm run
-                  dev
-                </p>
-                <p className="mt-2 text-muted-foreground">
-                  <span className="text-primary">✓</span> Secrets loaded into
-                  process.env
-                </p>
-              </div>
-            </div>
+            <a href="#fluxo" className="mt-6 inline-flex min-h-9 items-center gap-2 rounded-sm text-sm text-muted-foreground hover:text-primary">
+              <ArrowDown aria-hidden="true" className="size-4" /> Ver o fluxo na prática
+            </a>
+          </div>
+          <div className="landing-vault-surround min-w-0">
+            <VaultPreview />
           </div>
         </div>
       </section>
-      <section
-        id="recursos"
-        className="scroll-section border-y border-border/70 bg-card/30"
-      >
-        <div className="mx-auto max-w-6xl px-5 py-24">
-          <div className="section-intro" data-scroll-reveal="section-intro">
-            <p className="font-mono text-xs uppercase tracking-[.18em] text-primary">
-              Feito para o fluxo real
-            </p>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Uma fonte de verdade para todos os ambientes.
-            </h2>
-          </div>
-          <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(([Icon, title, text], index) => (
-              <article
-                key={title}
-                className="feature-reveal bg-background p-6"
-                data-scroll-reveal="feature"
-                style={{ "--reveal-index": index } as CSSProperties}
-              >
-                <Icon className="size-5 text-primary" />
-                <h3 className="mt-5 font-medium">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {text}
-                </p>
-              </article>
+
+      <section id="recursos" className={sectionSpacing}>
+        <div className="grid gap-8 lg:grid-cols-[0.65fr_1.35fr] lg:gap-14">
+          <h2 className={heading}>Uma fonte para todos os ambientes</h2>
+          <ul className="grid border-y sm:grid-cols-2">
+            {features.map(([Icon, title, description]) => (
+              <li key={title} className="border-b px-0 py-5 last:border-b-0 sm:px-5 sm:nth-[5]:border-b-0 sm:odd:border-r sm:odd:pl-0">
+                <h3 className="flex items-center gap-3 text-sm font-semibold sm:text-base">
+                  <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" /> {title}
+                </h3>
+                <p className="mt-2 max-w-[42ch] pl-7 text-sm leading-6 text-muted-foreground">{description}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
-      <section
-        id="fluxo"
-        className="scroll-section mx-auto grid max-w-6xl gap-14 px-5 py-28 lg:grid-cols-[.8fr_1.2fr] lg:items-start"
-      >
-        <div
-          className="section-intro lg:sticky lg:top-32"
-          data-scroll-reveal="section-intro"
-        >
-          <p className="font-mono text-xs uppercase tracking-[.18em] text-primary">
-            Do painel ao processo
-          </p>
-          <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-            Um fluxo simples para um problema que costuma virar improviso.
-          </h2>
-          <p className="mt-5 max-w-md text-pretty leading-7 text-muted-foreground">
-            O EnvCove conecta armazenamento, controle de acesso e uso no
-            terminal. A equipe sabe onde o secret está e o projeto sabe como
-            recebê-lo.
-          </p>
-        </div>
-        <ol className="divide-y divide-border border-y border-border">
-          {workflow.map(([title, text], index) => (
-            <li
-              key={title}
-              className="grid gap-4 py-8 sm:grid-cols-[3rem_1fr]"
-              data-scroll-reveal="flow-step"
-              style={{ "--reveal-index": index } as CSSProperties}
-            >
-              <span className="font-mono text-sm text-primary">
-                0{index + 1}
-              </span>
-              <div>
-                <h3 className="text-xl font-medium">{title}</h3>
-                <p className="mt-2 max-w-xl leading-7 text-muted-foreground">
-                  {text}
-                </p>
+
+      <section id="fluxo" className="border-y bg-card">
+        <div className={sectionSpacing}>
+          <h2 className={heading}>Como funciona</h2>
+          <div className="landing-story mt-8 lg:mt-10">
+            <ol className="landing-steps">
+              {workflow.map((step, index) => (
+                <li key={step.id} className="landing-step border-t">
+                  <div className="flex gap-4">
+                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-sm border border-primary/35 font-mono text-xs text-primary">
+                      0{index + 1}
+                    </span>
+                    <div>
+                      <h3 className="text-xl font-semibold">{step.title}</h3>
+                      <p className="mt-2 max-w-[44ch] text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="landing-static-frame mt-4 rounded-lg border bg-background p-4">
+                    <TerminalFrame step={step} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <figure className="landing-story-terminal min-w-0 overflow-hidden rounded-xl border bg-background" aria-hidden="true">
+              <div className="flex items-center justify-between gap-3 border-b px-5 py-4 font-mono text-xs text-muted-foreground">
+                <span className="flex items-center gap-2">
+                  <Terminal className="size-4 text-primary" /> ~/storefront
+                </span>
+                <span className="text-primary">envcove</span>
               </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section
-        id="comparativo"
-        className="scroll-section border-y border-border/70 bg-card/30"
-      >
-        <div className="mx-auto max-w-6xl px-5 py-28">
-          <div className="section-intro" data-scroll-reveal="section-intro">
-            <p className="font-mono text-xs uppercase tracking-[.18em] text-primary">
-              A diferença na prática
-            </p>
-            <h2 className="mt-4 max-w-3xl text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-              Mais do que guardar secrets: organizar, entregar e auditar.
-            </h2>
-            <p className="mt-5 max-w-2xl text-pretty leading-7 text-muted-foreground">
-              Em muitos projetos, o `.env` continua sendo transportado
-              manualmente. O EnvCove transforma esse arquivo isolado em um
-              fluxo controlado de ponta a ponta.
-            </p>
-          </div>
-          <div
-            className="comparison-shell mt-12 overflow-x-auto border-y border-border"
-            data-scroll-reveal="comparison"
-          >
-            <table className="w-full min-w-[720px] border-collapse text-left">
-              <caption className="sr-only">
-                Comparação entre o EnvCove e o compartilhamento manual de
-                arquivos .env
-              </caption>
-              <thead>
-                <tr className="border-b border-border text-sm">
-                  <th className="w-1/4 py-5 pr-6 font-medium text-muted-foreground">
-                    Critério
-                  </th>
-                  <th className="w-[37.5%] px-6 py-5 font-medium text-primary">
-                    EnvCove
-                  </th>
-                  <th className="w-[37.5%] py-5 pl-6 font-medium text-muted-foreground">
-                    Fluxo manual com .env
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparison.map(([criterion, envCove, manual]) => (
-                  <tr key={criterion} className="border-b border-border last:border-0">
-                    <th className="py-6 pr-6 text-sm font-medium">
-                      {criterion}
-                    </th>
-                    <td className="border-x border-border bg-primary/[0.035] px-6 py-6 text-sm leading-6">
-                      <span className="flex items-start gap-2.5">
-                        <Check className="mt-1 size-3.5 shrink-0 text-primary" />
-                        {envCove}
-                      </span>
-                    </td>
-                    <td className="py-6 pl-6 text-sm leading-6 text-muted-foreground">
-                      {manual}
-                    </td>
-                  </tr>
+              <div className="landing-story-meter"><span /></div>
+              <div className="grid px-5 py-6 sm:px-7">
+                {workflow.map((step) => (
+                  <div key={step.id} className={`landing-frame landing-frame--${step.id}`}>
+                    <TerminalFrame step={step} />
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-      <section
-        id="seguranca"
-        className="scroll-section mx-auto grid max-w-6xl gap-14 px-5 py-28 lg:grid-cols-2 lg:items-center"
-      >
-        <div data-scroll-reveal="security">
-          <p className="font-mono text-xs uppercase tracking-[.18em] text-primary">
-            Segurança verificável
-          </p>
-          <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-            O valor sensível não precisa aparecer para o controle funcionar.
-          </h2>
-          <p className="mt-5 max-w-xl text-pretty leading-7 text-muted-foreground">
-            A aplicação separa os dados necessários para operar dos valores que
-            precisam permanecer secretos. Assim, comparação e auditoria
-            continuam úteis sem transformar logs em um novo risco.
-          </p>
-        </div>
-        <div className="divide-y divide-border border-y border-border">
-          {[
-            ["Criptografia autenticada", "AES-256-GCM com um IV exclusivo em cada operação."],
-            ["Credenciais protegidas", "Senhas e tokens da CLI são persistidos somente como hash."],
-            ["Autorização por propriedade", "Projetos, ambientes e secrets são validados para o usuário autenticado."],
-            ["Logs sem secrets", "Valores não são gravados em auditoria, logs ou parâmetros de URL."],
-          ].map(([title, text], index) => (
-            <div
-              key={title}
-              className="py-6"
-              data-scroll-reveal="feature"
-              style={{ "--reveal-index": index } as CSSProperties}
-            >
-              <div className="flex items-center gap-2.5">
-                <Check className="size-4 text-primary" />
-                <h3 className="font-medium">{title}</h3>
               </div>
-              <p className="mt-2 pl-6.5 text-sm leading-6 text-muted-foreground">
-                {text}
-              </p>
-            </div>
-          ))}
+            </figure>
+          </div>
+          <Link href="/docs" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
+            Ver documentação da CLI <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
         </div>
       </section>
-      <section
-        className="cta-section mx-auto max-w-4xl px-5 py-28 text-center"
-        data-scroll-reveal="cta"
-      >
-        <h2 className="cta-heading text-4xl font-semibold tracking-tight">
-          Seus secrets não pertencem a chats ou commits.
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-          Crie sua conta e conecte um projeto em poucos minutos.
+
+      <section id="comparativo" className={sectionSpacing}>
+        <h2 className={heading}>EnvCove e o fluxo manual com .env</h2>
+        <p className="mt-4 max-w-[62ch] text-sm leading-6 text-muted-foreground sm:text-base">
+          Veja como muda a organização, a entrega e o acompanhamento das variáveis quando o arquivo deixa de ser distribuído manualmente.
         </p>
-        <Button asChild size="lg" className="mt-8">
-          <Link href="/register">
-            Criar conta <ArrowRight />
-          </Link>
-        </Button>
+        <div className="mt-8 overflow-hidden rounded-2xl border">
+          <table className="w-full table-fixed border-collapse text-left text-xs leading-5 sm:text-sm sm:leading-6">
+            <caption className="sr-only">Comparativo entre o EnvCove e o fluxo manual com .env</caption>
+            <thead className="bg-card">
+              <tr>
+                <th scope="col" className="w-[25%] p-2 font-medium sm:p-4">Critério</th>
+                <th scope="col" className="w-[37.5%] bg-primary/10 p-2 font-semibold text-primary sm:p-4">EnvCove</th>
+                <th scope="col" className="w-[37.5%] p-2 font-medium sm:p-4">Fluxo manual</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.map(([criterion, envCove, manual]) => (
+                <tr key={criterion} className="border-t align-top">
+                  <th scope="row" className="p-2 font-medium wrap-anywhere sm:p-4">{criterion}</th>
+                  <td className="bg-primary/5 p-2 wrap-anywhere sm:p-4">{envCove}</td>
+                  <td className="p-2 text-muted-foreground wrap-anywhere sm:p-4">{manual}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
-      <footer className="border-t border-border">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 text-sm text-muted-foreground sm:grid-cols-[1fr_auto_auto] sm:items-start sm:gap-12">
+
+      <section id="seguranca" className="border-y bg-card/45">
+        <div className={`${sectionSpacing} grid gap-9 lg:grid-cols-[0.9fr_1fr] lg:gap-16`}>
           <div>
-            <Brand />
-            <p className="mt-3 max-w-xs text-xs leading-5">
-              Variáveis de ambiente organizadas, criptografadas e prontas para
-              o terminal.
+            <LockKeyhole aria-hidden="true" className="mb-5 size-6 text-primary" />
+            <h2 className={heading}>Como o cofre protege seus segredos</h2>
+            <p className="mt-4 max-w-[42ch] text-sm leading-6 text-muted-foreground sm:text-base">
+              Compare chaves e consulte a atividade dos projetos com os valores ocultos.
+            </p>
+            <Link href="/docs#seguranca" className="mt-5 inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
+              Ler sobre segurança <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+          <ul className="divide-y border-y">
+            {security.map(([title, description]) => (
+              <li key={title} className="py-5">
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className={sectionSpacing}>
+        <div className="landing-invite flex flex-wrap items-center justify-between gap-6 rounded-xl border px-5 py-8 sm:px-9 sm:py-10">
+          <div>
+            <h2 className={heading}>Crie o cofre do seu primeiro projeto</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
+              Importe suas variáveis no painel e conecte o projeto à CLI.
             </p>
           </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-foreground">Produto</span>
-            <a href="#recursos">Recursos</a>
-            <a href="#comparativo">Comparativo</a>
-            <a href="#seguranca">Segurança</a>
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-foreground">Começar</span>
-            <Link href="/docs">Documentação</Link>
-            <Link href="/login">Entrar</Link>
-            <Link href="/register">Criar conta</Link>
-          </div>
+          <Button size="lg" asChild>
+            <Link href="/register">Criar conta <ArrowRight /></Link>
+          </Button>
         </div>
-      </footer>
+      </section>
     </main>
-  );
-}
+
+    <footer className="border-t">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-6 px-5 py-8 sm:px-8 lg:px-12">
+        <Brand />
+        <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted-foreground">
+          {sectionLinks.map(([href, label]) => (
+            <a key={href} href={href} className="rounded-sm hover:text-foreground">{label}</a>
+          ))}
+          <Link href="/docs" className="rounded-sm hover:text-foreground">Documentação</Link>
+        </nav>
+      </div>
+    </footer>
+  </div>
+);
+
+export default Home;

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
   Check,
   Copy,
@@ -58,6 +58,30 @@ export function SecretRow({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, startDeleteTransition] = useTransition();
+  useEffect(() => {
+    if (value === null) return;
+    const clear = () => setValue(null);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") clear();
+    };
+    const timer = window.setTimeout(clear, 30_000);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [value]);
+
+  const requestValue = async () => {
+    const response = await fetch(`/api/secrets/${secret.id}/reveal`, {
+      method: "POST",
+      cache: "no-store",
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || typeof data?.value !== "string") throw new Error("REVEAL_FAILED");
+    return data.value as string;
+  };
+
   async function reveal() {
     if (value !== null) {
       setValue(null);
@@ -68,14 +92,8 @@ export function SecretRow({
     setRevealing(true);
     setActionError("");
     try {
-      const r = await fetch(`/api/secrets/${secret.id}/reveal`, {
-        method: "POST",
-      });
-      const data = await r.json().catch(() => null);
-      if (!r.ok || typeof data?.value !== "string")
-        throw new Error("REVEAL_FAILED");
-      setValue(data.value);
-      setTimeout(() => setValue(null), 30000);
+      const nextValue = await requestValue();
+      if (document.visibilityState === "visible") setValue(nextValue);
     } catch {
       setActionError(
         "Não foi possível revelar a variável. Atualize a página e tente novamente.",
@@ -89,17 +107,7 @@ export function SecretRow({
     setCopying(true);
     setActionError("");
     try {
-      let current = value;
-      if (current === null) {
-        const r = await fetch(`/api/secrets/${secret.id}/reveal`, {
-          method: "POST",
-        });
-        const data = await r.json().catch(() => null);
-        if (!r.ok || typeof data?.value !== "string")
-          throw new Error("COPY_FAILED");
-        current = data.value;
-      }
-      await navigator.clipboard.writeText(current ?? "");
+      await navigator.clipboard.writeText(value ?? await requestValue());
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
@@ -152,11 +160,11 @@ export function SecretRow({
           variant="ghost"
           disabled={revealing}
           aria-busy={revealing}
-          aria-label={value ? `Ocultar ${secret.key}` : `Revelar ${secret.key}`}
-          title={value ? "Ocultar valor" : "Revelar valor"}
+          aria-label={value !== null ? `Ocultar ${secret.key}` : `Revelar ${secret.key}`}
+          title={value !== null ? "Ocultar valor" : "Revelar valor"}
           onClick={() => void reveal()}
         >
-          {revealing ? <Spinner /> : value ? (
+          {revealing ? <Spinner /> : value !== null ? (
             <EyeOff />
           ) : (
             <Eye />

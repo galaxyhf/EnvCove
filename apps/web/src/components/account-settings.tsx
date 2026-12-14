@@ -75,7 +75,7 @@ export function AccountSettings({
         router.refresh();
       } catch {
         setPasswordError(
-          "Não foi possível alterar. Confirme a senha atual e use ao menos 9 caracteres.",
+          "Não foi possível alterar. Confirme a senha atual e use ao menos 12 caracteres, com até 72 bytes.",
         );
       }
     });
@@ -202,7 +202,7 @@ export function AccountSettings({
                   id="password-new"
                   name="newPassword"
                   type="password"
-                  minLength={9}
+                  minLength={12}
                   autoComplete="new-password"
                   required
                 />
@@ -213,7 +213,7 @@ export function AccountSettings({
                   id="password-confirm"
                   name="confirmPassword"
                   type="password"
-                  minLength={9}
+                  minLength={12}
                   autoComplete="new-password"
                   required
                 />

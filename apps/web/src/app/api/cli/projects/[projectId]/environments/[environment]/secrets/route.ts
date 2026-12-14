@@ -11,7 +11,7 @@ export async function GET(
   const identity = await authenticateCli(request);
   if (!identity)
     return Response.json({ error: "Unauthorized" }, { status: 401 });
-  if (!rateLimit(`cli-secrets:${identity.token.id}`, 60, 60_000))
+  if (!(await rateLimit(`cli-secrets:${identity.token.id}`, 60, 60_000)))
     return Response.json({ error: "Rate limit exceeded" }, { status: 429 });
   const { projectId, environment: slug } = await params;
   const project = await ownedProject(projectId, identity.user.id);
@@ -49,5 +49,5 @@ export async function GET(
       slug: environment.slug,
     },
     secrets: values,
-  });
+  }, { headers: { "cache-control": "private, no-store" } });
 }

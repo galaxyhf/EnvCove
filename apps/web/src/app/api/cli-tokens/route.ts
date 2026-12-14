@@ -2,16 +2,20 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, cliTokens, eq, getDb, isNull } from "@envcove/db";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
+import { readRequestJson } from "@/lib/request-json";
+import { rateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/authorization";
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
+    if (!(await rateLimit(`cli-token-create:${user.id}`, 10, 60 * 60_000))) return Response.json({ error: "Too many requests" }, { status: 429 });
+    const maxExpiry = Date.now() + 90 * 24 * 60 * 60 * 1000;
     const parsed = z
       .object({
         name: z.string().trim().min(2).max(80),
-        expiresAt: z.string().datetime().optional(),
+        expiresAt: z.iso.datetime().refine((value) => Date.parse(value) > Date.now() && Date.parse(value) <= maxExpiry).optional(),
       })
-      .safeParse(await request.json());
+      .safeParse(await readRequestJson(request));
     if (!parsed.success)
       return Response.json(
         { error: "Invalid token settings" },
@@ -28,7 +32,7 @@ export async function POST(request: Request) {
         tokenPrefix: `${raw.slice(0, 15)}…`,
         expiresAt: parsed.data.expiresAt
           ? new Date(parsed.data.expiresAt)
-          : null,
+          : new Date(maxExpiry),
       })
       .returning({
         id: cliTokens.id,
@@ -51,7 +55,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const user = await requireUser();
-    const parsed = z.object({ id: z.uuid() }).safeParse(await request.json());
+    const parsed = z.object({ id: z.uuid() }).safeParse(await readRequestJson(request));
     if (!parsed.success)
       return Response.json({ error: "Invalid token" }, { status: 400 });
     const [token] = await getDb()

@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { cache } from "react";
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import {
   and,
@@ -11,10 +14,12 @@ import {
   webSessions,
 } from "@envcove/db";
 
-export async function requireUser() {
+class UnauthorizedError extends Error {}
+
+export const requireUser = cache(async () => {
   const session = await auth();
   if (!session?.user?.id || !session.sessionId)
-    throw new Error("UNAUTHORIZED");
+    throw new UnauthorizedError("UNAUTHORIZED");
 
   const [result] = await getDb()
     .select({ user: users, webSession: webSessions })
@@ -30,7 +35,10 @@ export async function requireUser() {
     )
     .limit(1);
 
-  if (!result) throw new Error("UNAUTHORIZED");
+  if (!result || (result.webSession.credentialVersion !== null &&
+      result.webSession.credentialVersion !== createHash("sha256").update(result.user.passwordHash).digest("hex"))) {
+    throw new UnauthorizedError("UNAUTHORIZED");
+  }
 
   if (Date.now() - result.webSession.lastSeenAt.getTime() > 5 * 60 * 1000) {
     await getDb()
@@ -45,7 +53,16 @@ export async function requireUser() {
     email: result.user.email,
     sessionId: result.webSession.id,
   };
-}
+});
+
+export const requireDashboardUser = async () => {
+  try {
+    return await requireUser();
+  } catch (error) {
+    if (error instanceof UnauthorizedError) redirect("/login");
+    throw error;
+  }
+};
 
 export async function ownedProject(projectId: string, userId: string) {
   const [project] = await getDb()

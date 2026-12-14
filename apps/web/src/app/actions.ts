@@ -1,22 +1,27 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { encryptSecret } from "@envcove/crypto";
 import {
   and,
+  auditLogs,
   environments,
   eq,
   getDb,
   projects,
   secrets,
   secretVersions,
+  sql,
 } from "@envcove/db";
 import {
   environmentSchema,
   parseEnv,
   projectSchema,
   secretSchema,
+  type SecretInput,
 } from "@envcove/shared";
 import { revalidatePath } from "next/cache";
+import { rateLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
 import {
   ownedEnvironment,
@@ -152,59 +157,49 @@ export async function deleteProject(projectId: string) {
   revalidatePath("/dashboard/projects");
 }
 
+const storeSecrets = async (
+  userId: string,
+  projectId: string,
+  environmentId: string,
+  inputs: SecretInput[],
+) => {
+  const values = inputs.map((input) => {
+    const { encryptedValue, iv, authTag } = encryptSecret(input.value, { environmentId, key: input.key });
+    return sql`(${randomUUID()}::uuid, ${input.key}::text, ${encryptedValue}::text, ${iv}::text, ${authTag}::text, ${input.description}::text)`;
+  });
+  await getDb().execute(sql`
+    WITH input(id, key, encrypted_value, iv, auth_tag, description) AS (
+      VALUES ${sql.join(values, sql`, `)}
+    ), saved AS (
+      INSERT INTO secrets (id, environment_id, key, encrypted_value, iv, auth_tag, description)
+      SELECT id, ${environmentId}::uuid, key, encrypted_value, iv, auth_tag, description
+      FROM input ORDER BY key
+      ON CONFLICT (environment_id, key) DO UPDATE SET
+        encrypted_value = excluded.encrypted_value, iv = excluded.iv,
+        auth_tag = excluded.auth_tag, description = excluded.description, updated_at = now()
+      RETURNING id, key, encrypted_value, iv, auth_tag
+    ), history AS (
+      INSERT INTO secret_versions (secret_id, encrypted_value, iv, auth_tag, created_by)
+      SELECT id, encrypted_value, iv, auth_tag, ${userId}::uuid FROM saved
+    ), activity AS (
+      INSERT INTO audit_logs (user_id, project_id, environment_id, action, metadata)
+      SELECT ${userId}::uuid, ${projectId}::uuid, ${environmentId}::uuid,
+        CASE WHEN saved.id = input.id THEN 'secret.created' ELSE 'secret.updated' END,
+        jsonb_build_object('key', saved.key)
+      FROM saved JOIN input USING (key)
+    )
+    UPDATE projects SET updated_at = now() WHERE id = ${projectId}::uuid
+  `);
+  revalidatePath("/dashboard");
+  revalidatePath(`/dashboard/projects/${projectId}`);
+};
+
 export async function saveSecret(environmentId: string, formData: FormData) {
   const user = await requireUser();
   const ownership = await ownedEnvironment(environmentId, user.id);
   if (!ownership) throw new Error("NOT_FOUND");
   const input = secretSchema.parse(Object.fromEntries(formData));
-  const db = getDb();
-  const [existing] = await db
-    .select()
-    .from(secrets)
-    .where(
-      and(eq(secrets.environmentId, environmentId), eq(secrets.key, input.key)),
-    )
-    .limit(1);
-  const encrypted = encryptSecret(input.value);
-  if (existing) {
-    await db
-      .update(secrets)
-      .set({
-        ...encrypted,
-        description: input.description,
-        updatedAt: new Date(),
-      })
-      .where(eq(secrets.id, existing.id));
-    await db
-      .insert(secretVersions)
-      .values({ secretId: existing.id, ...encrypted, createdBy: user.id });
-  } else {
-    const [created] = await db
-      .insert(secrets)
-      .values({
-        environmentId,
-        key: input.key,
-        ...encrypted,
-        description: input.description,
-      })
-      .returning();
-    await db
-      .insert(secretVersions)
-      .values({ secretId: created.id, ...encrypted, createdBy: user.id });
-  }
-  await audit({
-    userId: user.id,
-    projectId: ownership.project.id,
-    environmentId,
-    action: existing ? "secret.updated" : "secret.created",
-    metadata: { key: input.key },
-  });
-  await db
-    .update(projects)
-    .set({ updatedAt: new Date() })
-    .where(eq(projects.id, ownership.project.id));
-  revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/projects/${ownership.project.id}`);
+  await storeSecrets(user.id, ownership.project.id, ownership.environment.id, [input]);
 }
 
 export async function restoreSecretVersion(versionId: string) {
@@ -228,48 +223,39 @@ export async function restoreSecretVersion(versionId: string) {
     iv: row.version.iv,
     authTag: row.version.authTag,
   };
-  await getDb()
-    .update(secrets)
-    .set({ ...restored, updatedAt: new Date() })
-    .where(eq(secrets.id, row.secret.id));
-  await getDb()
-    .insert(secretVersions)
-    .values({ secretId: row.secret.id, ...restored, createdBy: user.id });
-  await audit({
-    userId: user.id,
-    projectId: row.project.id,
-    environmentId: row.environment.id,
-    action: "secret.version_restored",
-    metadata: { key: row.secret.key },
-  });
-  await getDb()
-    .update(projects)
-    .set({ updatedAt: new Date() })
-    .where(eq(projects.id, row.project.id));
+  const db = getDb();
+  const now = new Date();
+  await db.batch([
+    db.update(secrets).set({ ...restored, updatedAt: now }).where(eq(secrets.id, row.secret.id)),
+    db.insert(secretVersions).values({ secretId: row.secret.id, ...restored, createdBy: user.id }),
+    db.insert(auditLogs).values({
+      userId: user.id,
+      projectId: row.project.id,
+      environmentId: row.environment.id,
+      action: "secret.version_restored",
+      metadata: { key: row.secret.key },
+    }),
+    db.update(projects).set({ updatedAt: now }).where(eq(projects.id, row.project.id)),
+  ]);
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/projects/${row.project.id}`);
 }
 
 export async function importSecrets(environmentId: string, formData: FormData) {
+  const user = await requireUser();
+  const ownership = await ownedEnvironment(environmentId, user.id);
+  if (!ownership) throw new Error("NOT_FOUND");
+
   const file = formData.get("file");
-  if (
-    !(file instanceof File) ||
-    !file.name.startsWith(".env") ||
-    file.size === 0 ||
-    file.size > 1024 * 1024
-  ) {
-    throw new Error("INVALID_ENV_FILE");
-  }
-  const content = await file.text();
-  const variables = parseEnv(content);
+  if (!(file instanceof File) || !file.name.startsWith(".env") ||
+      file.size === 0 || file.size > 1024 * 1024) throw new Error("INVALID_ENV_FILE");
+  if (!(await rateLimit(`import:${user.id}`, 10))) throw new Error("RATE_LIMIT");
+
+  const variables = parseEnv(await file.text());
   if (!variables.length) throw new Error("EMPTY_ENV_FILE");
-  for (const variable of variables) {
-    const data = new FormData();
-    data.set("key", variable.key);
-    data.set("value", variable.value);
-    data.set("description", "Importada do .env");
-    await saveSecret(environmentId, data);
-  }
+  if (variables.length > 1000) throw new Error("TOO_MANY_VARIABLES");
+  const unique = new Map(variables.map((entry) => [entry.key, { ...entry, description: "Importada do .env" }]));
+  await storeSecrets(user.id, ownership.project.id, ownership.environment.id, [...unique.values()]);
 }
 
 export async function deleteSecret(secretId: string) {

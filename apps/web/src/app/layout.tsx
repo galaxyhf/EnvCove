@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -22,11 +23,12 @@ export const metadata: Metadata = {
     "Centralize, criptografe e carregue variáveis de ambiente pelo terminal.",
 };
 
-export default function RootLayout({
+const RootLayout = async ({
   children,
 }: {
   children: React.ReactNode;
-}) {
+}) => {
+  await connection();
   return (
     <html
       lang="pt-BR"
@@ -37,4 +39,6 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
+};
+
+export default RootLayout;

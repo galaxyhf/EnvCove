@@ -7,7 +7,6 @@ import {
   Activity,
   FolderKanban,
   Gauge,
-  KeyRound,
   LogOut,
   Menu,
   Settings,
@@ -23,6 +22,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Brand } from "@/components/Brand";
 import { cn } from "@/lib/utils";
 const links = [
   ["/dashboard", "Visão geral", Gauge],
@@ -31,7 +31,7 @@ const links = [
   ["/dashboard/cli-tokens", "Tokens da CLI", TerminalSquare],
   ["/dashboard/settings", "Configurações", Settings],
 ] as const;
-function Nav({ name }: { name?: string | null }) {
+function Nav({ name, onNavigate }: { name?: string | null; onNavigate?: () => void }) {
   const path = usePathname();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -48,19 +48,18 @@ function Nav({ name }: { name?: string | null }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center border-b px-5 font-semibold">
-        <KeyRound className="mr-2 size-4 text-primary" />
-        EnvCove
-      </div>
-      <nav className="flex-1 space-y-1 p-3">
+      <div className="flex h-16 shrink-0 items-center border-b px-5"><Brand href="/dashboard" /></div>
+      <nav aria-label="Espaço de trabalho" className="flex-1 space-y-1 px-3 py-5">
         {links.map(([href, label, Icon]) => (
           <Link
             key={href}
             href={href}
+            onClick={onNavigate}
+            aria-current={path === href ? "page" : undefined}
             className={cn(
-              "flex h-9 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-              path === href || (href !== "/dashboard" && path.startsWith(href))
-                ? "bg-accent text-foreground"
+              "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
+              path === href || (href !== "/dashboard" && path.startsWith(`${href}/`))
+                ? "bg-sidebar-accent font-medium text-primary"
                 : "",
             )}
           >
@@ -70,9 +69,10 @@ function Nav({ name }: { name?: string | null }) {
         ))}
       </nav>
       <div className="border-t p-3">
-        <p className="truncate px-3 py-2 text-xs text-muted-foreground">
-          {name || "Usuário"}
-        </p>
+        <div className="mb-2 flex items-center gap-3 px-3 py-2">
+          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-accent text-xs font-semibold text-primary">{(name || "U").charAt(0).toUpperCase()}</span>
+          <p className="truncate text-sm">{name || "Usuário"}</p>
+        </div>
         <Button
           variant="ghost"
           className="w-full justify-start"
@@ -88,31 +88,26 @@ function Nav({ name }: { name?: string | null }) {
   );
 }
 export function DashboardNav({ name }: { name?: string | null }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r bg-background/95 md:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r bg-sidebar md:block">
         <Nav name={name} />
       </aside>
-      <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:hidden">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2 font-semibold"
-        >
-          <KeyRound className="size-4 text-primary" />
-          EnvCove
-        </Link>
-        <Sheet>
+      <div className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:hidden">
+        <Brand href="/dashboard" />
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
-            <Button size="icon" variant="ghost">
+            <Button size="icon" variant="ghost" className="size-11" aria-label="Abrir navegação">
               <Menu />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-72 p-0">
+          <SheetContent side="left" className="w-72 bg-sidebar p-0">
             <SheetHeader className="sr-only">
               <SheetTitle>Menu</SheetTitle>
               <SheetDescription>Navegação</SheetDescription>
             </SheetHeader>
-            <Nav name={name} />
+            <Nav name={name} onNavigate={() => setMenuOpen(false)} />
           </SheetContent>
         </Sheet>
       </div>

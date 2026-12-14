@@ -9,12 +9,12 @@ import {
   projects,
   secrets,
 } from "@envcove/db";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProjectCreateDialog } from "@/components/project-create-dialog";
 export const dynamic = "force-dynamic";
 export default async function Page() {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const rows = await getDb()
     .select({
       id: projects.id,
@@ -32,18 +32,17 @@ export default async function Page() {
     .orderBy(desc(projects.updatedAt));
   return (
     <div>
-      <div className="mb-8 flex justify-between">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-muted-foreground">Espaço de trabalho</p>
           <h1 className="mt-1 text-2xl font-semibold">Projetos</h1>
         </div>
-        <ProjectCreateDialog />
+        {rows.length > 0 && <ProjectCreateDialog />}
       </div>
       {rows.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => (
             <Link key={p.id} href={`/dashboard/projects/${p.id}`}>
-              <Card className="h-full hover:border-primary/30">
+              <Card className="h-full transition-colors hover:border-primary/50">
                 <CardContent className="p-5">
                   <div className="flex justify-between">
                     <FolderKanban className="size-5" />

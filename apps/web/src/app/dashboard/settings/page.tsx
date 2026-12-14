@@ -1,6 +1,6 @@
 import { and, desc, eq, getDb, gt, isNull, webSessions } from "@envcove/db";
 import { AccountSettings } from "@/components/account-settings";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 
 function getDeviceLabel(userAgent: string) {
   if (!userAgent) return "Navegador desconhecido";
@@ -25,7 +25,7 @@ function getDeviceLabel(userAgent: string) {
   return `${browser} em ${system}`;
 }
 export default async function Page() {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const sessions = await getDb()
     .select()
     .from(webSessions)

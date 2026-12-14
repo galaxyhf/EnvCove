@@ -29,12 +29,12 @@ import {
 } from "@/components/ui/card";
 import { getAuditActionLabel } from "@/lib/audit-label";
 import { formatDate } from "@/lib/date-time";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const db = getDb();
   const projectRows = await db
     .select()
@@ -132,14 +132,13 @@ export default async function Page() {
     <div>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm text-muted-foreground">Espaço de trabalho</p>
           <h1 className="mt-1 text-2xl font-semibold">Visão geral</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Acompanhe o que mudou e resolva pendências sem procurar em cada
             projeto.
           </p>
         </div>
-        <ProjectCreateDialog />
+        {projectRows.length > 0 && <ProjectCreateDialog />}
       </div>
 
       {!projectRows.length ? (

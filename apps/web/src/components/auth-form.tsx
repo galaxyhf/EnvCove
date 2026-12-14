@@ -36,7 +36,7 @@ function AuthSubmitButton({
   return (
     <Button
       type="submit"
-      className="w-full"
+      className="h-11 w-full"
       disabled={pending}
       aria-busy={pending}
     >
@@ -100,7 +100,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       {mode === "register" && (
         <div className="space-y-2">
           <Label htmlFor="name">Nome</Label>
-          <Input id="name" name="name" required />
+          <Input id="name" name="name" autoComplete="name" maxLength={80} required />
         </div>
       )}
       <div className="space-y-2">
@@ -109,6 +109,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           id="email"
           name="email"
           type="email"
+          autoComplete="username"
+          maxLength={254}
           placeholder="voce@empresa.com"
           required
         />
@@ -119,9 +121,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           id="password"
           name="password"
           type="password"
-          minLength={mode === "register" ? 9 : 1}
+          autoComplete={mode === "register" ? "new-password" : "current-password"}
+          minLength={mode === "register" ? 12 : 1}
+          aria-describedby={mode === "register" ? "password-hint" : undefined}
           required
         />
+        {mode === "register" && <p id="password-hint" className="text-xs text-muted-foreground">Use pelo menos 12 caracteres, com até 72 bytes.</p>}
       </div>
       {error && (
         <p

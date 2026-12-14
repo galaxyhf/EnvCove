@@ -25,7 +25,7 @@ type Project = {
 type Environment = { id: string; name: string; slug: string };
 type ProjectConfig = { projectId: string; environment: string; output: string };
 
-const DEFAULT_API_URL = "https://envcove.vercel.app";
+const DEFAULT_API_URL = "https://envcove.site";
 const configDir = join(homedir(), ".envcove");
 const configPath = join(configDir, "config.json");
 const projectConfigPath = resolve(".envcove.json");
@@ -58,10 +58,7 @@ async function readApiResponse<T>(response: Response, url: string): Promise<T> {
   try {
     data = JSON.parse(body) as T & { error?: string };
   } catch {
-    const detail = body.trim().split(/\r?\n/, 1)[0];
-    throw new Error(
-      `EnvCove API returned a non-JSON response (${response.status})${detail ? `: ${detail}` : ""}\nCheck the server URL: ${url}`,
-    );
+    throw new Error(`EnvCove API returned an invalid response (${response.status}). Check the server URL: ${url}`);
   }
 
   if (!response.ok)
@@ -70,11 +67,22 @@ async function readApiResponse<T>(response: Response, url: string): Promise<T> {
   return data;
 }
 
+const apiOrigin = (value: string) => {
+  const url = new URL(value);
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash ||
+      (url.protocol !== "https:" && !(url.protocol === "http:" && loopback))) {
+    throw new Error("Use an HTTPS EnvCove URL. HTTP is allowed on localhost.");
+  }
+  return url.origin;
+};
+
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const config = await authConfig();
-  const url = `${config.apiUrl.replace(/\/$/, "")}${path}`;
+  const url = `${apiOrigin(config.apiUrl)}${path}`;
   const response = await fetch(url, {
     ...init,
+    redirect: "error",
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${config.token}`,
@@ -154,10 +162,10 @@ program
         mask: "*",
       });
       spinner = ora("Authenticating").start();
-      const verifyUrl = `${url.replace(/\/$/, "")}/api/cli/auth/verify`;
+      const verifyUrl = `${apiOrigin(url)}/api/cli/auth/verify`;
       const response = await fetch(
         verifyUrl,
-        { method: "POST", headers: { authorization: `Bearer ${token}` } },
+        { method: "POST", redirect: "error", headers: { authorization: `Bearer ${token}` } },
       );
       const data = await readApiResponse<{
         user?: { name: string; email: string };

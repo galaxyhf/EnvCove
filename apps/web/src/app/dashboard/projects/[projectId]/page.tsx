@@ -11,7 +11,7 @@ import {
   secrets,
   secretVersions,
 } from "@envcove/db";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EnvironmentCreateDialog } from "@/components/environment-create-dialog";
@@ -29,7 +29,7 @@ export default async function Page({
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ env?: string }>;
 }) {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const { projectId } = await params;
   const query = await searchParams;
   const db = getDb();
@@ -48,7 +48,7 @@ export default async function Page({
     envs.find((e) => e.id === query.env || e.slug === query.env) ?? envs[0];
   const secretRows = selected
     ? await db
-        .select()
+        .select({ id: secrets.id, key: secrets.key, description: secrets.description, updatedAt: secrets.updatedAt })
         .from(secrets)
         .where(eq(secrets.environmentId, selected.id))
         .orderBy(secrets.key)
@@ -109,6 +109,7 @@ export default async function Page({
           <Link
             key={e.id}
             href={`?env=${e.id}`}
+            aria-current={selected?.id === e.id ? "page" : undefined}
             className={`shrink-0 border-b-2 px-3 py-3 text-sm ${selected?.id === e.id ? "border-primary" : "border-transparent text-muted-foreground"}`}
           >
             {e.name}
@@ -129,7 +130,7 @@ export default async function Page({
                 </>
               }
             >
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <EnvironmentExportDialog environmentId={selected.id} />
                 <EnvironmentImportDialog environmentId={selected.id} />
                 <SecretCreateDialog environmentId={selected.id} />

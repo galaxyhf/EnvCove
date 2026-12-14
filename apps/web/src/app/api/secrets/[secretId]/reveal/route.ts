@@ -9,7 +9,7 @@ export async function POST(
 ) {
   try {
     const user = await requireUser();
-    if (!rateLimit(`reveal:${user.id}`, 30, 60_000))
+    if (!(await rateLimit(`reveal:${user.id}`, 30, 60_000)))
       return Response.json(
         { error: "Too many reveal requests" },
         { status: 429 },

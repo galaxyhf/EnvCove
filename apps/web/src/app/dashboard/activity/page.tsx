@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { actionLabels, getAuditActionLabel } from "@/lib/audit-label";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 import { formatDateTime, parseDateInAppTimeZone } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export default async function Page({
     to?: string;
   }>;
 }) {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const query = await searchParams;
   const db = getDb();
   const projectRows = await db

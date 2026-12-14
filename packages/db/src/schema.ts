@@ -1,5 +1,6 @@
 import {
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -16,6 +17,16 @@ const timestamps = {
     .notNull()
     .defaultNow(),
 };
+
+export const rateLimitBuckets = pgTable(
+  "rate_limit_buckets",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("rate_limit_reset_at_idx").on(table.resetAt)],
+);
 
 export const users = pgTable(
   "users",
@@ -37,6 +48,7 @@ export const webSessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     deviceId: uuid("device_id"),
+    credentialVersion: text("credential_version"),
     userAgent: text("user_agent").notNull().default(""),
     ipAddress: text("ip_address"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true })

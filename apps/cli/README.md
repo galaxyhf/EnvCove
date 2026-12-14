@@ -4,7 +4,7 @@ CLI oficial do EnvCove para conectar projetos e carregar variáveis de ambiente 
 
 Use a CLI para gerar arquivos `.env` ou executar processos com os secrets diretamente em memória.
 
-Acesse [envcove.vercel.app](https://envcove.vercel.app) para criar sua conta, cadastrar projetos e gerar um token em **Tokens da CLI**.
+Acesse [envcove.site](https://envcove.site) para criar sua conta, cadastrar projetos e gerar um token em **Tokens da CLI**.
 
 ## Requisitos
 
@@ -29,7 +29,7 @@ envcove --help
 
 ### 1. Autentique o terminal
 
-Entre no [dashboard do EnvCove](https://envcove.vercel.app), crie um token em **Tokens da CLI** e execute:
+Entre no [dashboard do EnvCove](https://envcove.site), crie um token em **Tokens da CLI** e execute:
 
 ```bash
 envcove login

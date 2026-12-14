@@ -123,7 +123,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
               <DialogDescription>
                 {created
                   ? "Ele será exibido uma única vez. Guarde-o com segurança."
-                  : "Identifique o dispositivo ou pipeline."}
+                  : "Identifique o dispositivo ou pipeline. O token expira em 90 dias."}
               </DialogDescription>
             </DialogHeader>
             {created ? (

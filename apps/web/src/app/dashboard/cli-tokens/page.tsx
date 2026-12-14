@@ -1,9 +1,9 @@
 import { cliTokens, desc, eq, getDb } from "@envcove/db";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 import { CliTokenManager } from "@/components/cli-token-manager";
 export const dynamic = "force-dynamic";
 export default async function Page() {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const rows = await getDb()
     .select()
     .from(cliTokens)

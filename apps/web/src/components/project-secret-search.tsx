@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Braces, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SecretListItem, SecretRow } from "@/components/secret-row";
 
@@ -36,6 +36,19 @@ export function ProjectSecretSearch({
     );
   }, [normalizedQuery, secrets]);
 
+  if (!secrets.length) {
+    return (
+      <div className="flex flex-col items-center px-5 py-16 text-center">
+        <Braces aria-hidden="true" className="mb-5 size-7 text-primary" />
+        <h2 className="font-semibold">Nenhuma variável neste ambiente</h2>
+        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          Importe um arquivo .env ou adicione a primeira variável manualmente.
+        </p>
+        {emptyActions && <div className="mt-5 flex flex-wrap justify-center gap-2">{emptyActions}</div>}
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:justify-between">
@@ -64,22 +77,10 @@ export function ProjectSecretSearch({
             environmentId={environmentId}
           />
         ))
-      ) : query ? (
-        <p className="py-20 text-center text-sm text-muted-foreground">
+      ) : (
+        <p role="status" className="px-5 py-20 text-center text-sm text-muted-foreground">
           Nenhuma variável corresponde à busca.
         </p>
-      ) : (
-        <div className="flex flex-col items-center py-16 text-center">
-          <p className="font-medium">Nenhuma variável neste ambiente</p>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            Importe um arquivo .env ou adicione a primeira variável manualmente.
-          </p>
-          {emptyActions ? (
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {emptyActions}
-            </div>
-          ) : null}
-        </div>
       )}
     </>
   );

@@ -11,7 +11,7 @@ import {
 } from "@envcove/db";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { requireUser } from "@/lib/authorization";
+import { requireDashboardUser } from "@/lib/authorization";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export default async function Page({
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const user = await requireUser();
+  const user = await requireDashboardUser();
   const { projectId } = await params;
   const db = getDb();
   const [project] = await db

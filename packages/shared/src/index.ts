@@ -18,10 +18,15 @@ export const secretSchema = z.object({
   description: z.string().trim().max(240).optional().default(""),
 });
 
+export const newPasswordSchema = z.string().min(12).refine(
+  (value) => new TextEncoder().encode(value).byteLength <= 72,
+  "A senha deve ter até 72 bytes.",
+);
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
-  email: z.email().transform((value) => value.toLowerCase()),
-  password: z.string().min(9).max(128),
+  email: z.email().max(254).transform((value) => value.toLowerCase()),
+  password: newPasswordSchema,
 });
 
 export type ProjectInput = z.infer<typeof projectSchema>;

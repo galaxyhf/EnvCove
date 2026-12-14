@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -45,6 +46,7 @@ export function EnvironmentExportDialog({
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState(".env");
   const [customFilename, setCustomFilename] = useState(".env.");
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
   function handleOpenChange(nextOpen: boolean) {
@@ -52,23 +54,45 @@ export function EnvironmentExportDialog({
     if (nextOpen) setError("");
   }
 
-  function exportFile(event: FormEvent<HTMLFormElement>) {
+  async function exportFile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     setError("");
 
     const filename =
       format === "custom" ? customFilename.trim() : format;
-    if (!/^\.env(?:\.[a-zA-Z0-9_-]+)*$/.test(filename)) {
+    if (filename.length > 100 || !/^\.env(?:\.[a-zA-Z0-9_-]+)*$/.test(filename)) {
       setError(
         "Use um nome iniciado por .env, sem espaços ou caracteres especiais.",
       );
       return;
     }
 
-    const downloadLink = document.createElement("a");
-    downloadLink.href = `/api/environments/${environmentId}/export?filename=${encodeURIComponent(filename)}`;
-    downloadLink.click();
-    setOpen(false);
+    setPending(true);
+    try {
+      const response = await fetch(`/api/environments/${environmentId}/export`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ filename }),
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        setError(typeof data?.error === "string" ? data.error : "Não foi possível baixar o arquivo.");
+        return;
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = filename;
+      download.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setOpen(false);
+    } catch {
+      setError("Não foi possível baixar o arquivo. Tente novamente.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -84,7 +108,7 @@ export function EnvironmentExportDialog({
           <DialogTitle>Exportar variáveis</DialogTitle>
           <DialogDescription>
             Escolha o nome do arquivo. O download conterá os valores
-            descriptografados deste ambiente.
+            descriptografados deste ambiente. Alguns navegadores ajustam o nome ao salvar.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={exportFile} className="space-y-4">
@@ -122,8 +146,8 @@ export function EnvironmentExportDialog({
             </p>
           ) : null}
           <DialogFooter className="mt-5">
-            <Button type="submit">
-              <Download />
+            <Button type="submit" disabled={pending} aria-busy={pending}>
+              {pending ? <Spinner /> : <Download />}
               Baixar {format === "custom" ? customFilename || ".env" : format}
             </Button>
           </DialogFooter>

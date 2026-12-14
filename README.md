@@ -173,7 +173,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 Em produção, use a URL HTTPS real:
 
 ```env
-NEXT_PUBLIC_APP_URL=https://envcove.vercel.app
+NEXT_PUBLIC_APP_URL=https://envcove.site
 ```
 
 ## Arquivos de ambiente para desenvolvimento
@@ -352,7 +352,7 @@ envcove login
 ```
 
 O endereço padrão do servidor fica embutido na CLI e aponta para
-`https://envcove.vercel.app`.
+`https://envcove.site`.
 
 O parâmetro `--url` continua disponível somente para desenvolvimento, testes ou
 uma instalação alternativa:
@@ -492,23 +492,19 @@ Execute `pnpm build` antes de usar `start`.
 
 ## Modelo de segurança
 
-- As secrets são criptografadas com AES-256-GCM.
-- Cada criptografia usa um IV aleatório de 12 bytes.
-- A tag de autenticação detecta alterações no conteúdo criptografado.
-- A master key nunca é armazenada no banco.
-- Senhas usam bcrypt com custo 12.
-- Tokens da CLI possuem alta entropia e são armazenados somente como SHA-256.
-- Cookies de sessão são HttpOnly e usam Secure em produção.
-- Todas as operações sensíveis verificam autenticação e propriedade.
-- Consultas usam Drizzle ORM com parâmetros, reduzindo risco de SQL injection.
-- Entradas são validadas com Zod.
-- Secrets não são armazenadas em `localStorage`.
-- Secrets não aparecem em query strings, auditoria ou logs da aplicação.
-- Revelação, exportação e download são operações explícitas.
-- Endpoints sensíveis possuem rate limiting básico.
-- HTTPS é obrigatório em produção.
+- O cofre usa AES-256-GCM com IV aleatório e tag de 128 bits. Novos registros autenticam também o ambiente e o nome da variável. Os registros anteriores continuam legíveis, e passam para o novo formato quando são gravados novamente.
+- O servidor usa a chave mestra para operações autorizadas. Preserve essa chave no gerenciador de segredos da hospedagem e junto ao plano de recuperação. A perda da chave impede a leitura dos segredos armazenados.
+- Senhas novas usam bcrypt de custo 12 e aceitam de 12 caracteres até 72 bytes. Cada login troca o ID de sessão no servidor. Uma mudança de senha encerra as outras sessões.
+- Tokens da CLI são armazenados como hashes e expiram em até 90 dias quando criados nesta versão. Revise os tokens antigos sem prazo em **Tokens da CLI**.
+- A API verifica propriedade dos recursos e aplica limites compartilhados no PostgreSQL. A Vercel fornece o IP de origem para os limites públicos. Fora dela, o aplicativo usa um limite global de contingência e um limite por conta.
+- Exportação, revelação e download pela CLI geram eventos de auditoria. A sessão e as respostas sensíveis usam `no-store`. A exportação pelo painel exige ação explícita e verifica a origem.
+- As páginas usam CSP com nonce por resposta. Ative HTTPS e configure `AUTH_URL` com o endereço público canônico no deploy. Em hospedagem própria, mantenha a aplicação atrás do proxy confiável e configure o proxy para sobrescrever os cabeçalhos encaminhados.
 
-O rate limiting atual é mantido em memória e funciona por instância. Antes de escalar horizontalmente em produção, substitua-o por Redis ou outro armazenamento compartilhado.
+As migrations `0003_vault_rate_limits.sql` e `0004_session_credential_version.sql` devem ser aplicadas antes de iniciar a nova versão com um banco existente. Para um ambiente local já configurado somente em `apps/web/.env.local`, execute a partir de `packages/db`.
+
+```bash
+node --env-file=../../apps/web/.env.local ./node_modules/drizzle-kit/bin.cjs migrate
+```
 
 ## Build de produção
 
@@ -517,6 +513,7 @@ Valide o projeto antes do deploy:
 ```bash
 pnpm typecheck
 pnpm lint
+pnpm --filter @envcove/crypto test
 pnpm build
 ```
 
@@ -532,11 +529,11 @@ pnpm --filter @envcove/web exec next build --webpack
 2. Importe o repositório na Vercel.
 3. Defina `apps/web` como **Root Directory** do projeto.
 4. Mantenha os comandos automáticos de instalação e build. O pnpm usará o `pnpm-workspace.yaml` da raiz do repositório para incluir a aplicação e os pacotes internos.
-5. Cadastre `DATABASE_URL`, `AUTH_SECRET`, `ENVCOVE_MASTER_KEY` e `NEXT_PUBLIC_APP_URL`.
+5. Cadastre `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `ENVCOVE_MASTER_KEY` e `NEXT_PUBLIC_APP_URL`. Use a origem pública HTTPS em `AUTH_URL` e `NEXT_PUBLIC_APP_URL`.
 6. Use a connection string pooled do Neon.
 7. Aplique as migrations ao banco de produção.
 8. Faça o deploy.
-9. Defina `NEXT_PUBLIC_APP_URL=https://envcove.vercel.app` no ambiente de produção.
+9. Na produção, defina `AUTH_URL=https://envcove.site` e `NEXT_PUBLIC_APP_URL=https://envcove.site`.
 
 A Vercel fornece HTTPS automaticamente para os domínios publicados.
 
