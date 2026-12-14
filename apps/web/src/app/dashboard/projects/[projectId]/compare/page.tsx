@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Check, Minus } from "lucide-react";
@@ -53,31 +54,18 @@ export default async function Page({
 
   return (
     <div>
-      <Button variant="ghost" size="sm" asChild className="mb-5">
-        <Link href={`/dashboard/projects/${project.id}`}>
-          <ArrowLeft />
-          Voltar ao projeto
-        </Link>
-      </Button>
-      <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">{project.name}</p>
-          <h1 className="mt-1 text-2xl font-semibold">Comparar ambientes</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            A comparação verifica somente a presença das chaves. Os valores
-            permanecem criptografados e ocultos.
-          </p>
-        </div>
-        {inconsistentKeys.length ? (
-          <div className="flex items-center gap-2 text-sm text-destructive">
+      <WorkspaceHeading
+        context={<Link href={`/dashboard/projects/${project.id}`} className="inline-flex items-center gap-2 rounded-sm hover:text-primary"><ArrowLeft className="size-4" /> {project.name}</Link>}
+        title="Comparar ambientes"
+        description="Veja se cada chave está presente nos ambientes. Os valores permanecem ocultos."
+      >
+        {inconsistentKeys.length > 0 && (
+          <p className="flex items-center gap-2 text-sm text-destructive">
             <AlertTriangle className="size-4" />
-            {inconsistentKeys.length}{" "}
-            {inconsistentKeys.length === 1
-              ? "chave inconsistente"
-              : "chaves inconsistentes"}
-          </div>
-        ) : null}
-      </div>
+            {inconsistentKeys.length} {inconsistentKeys.length === 1 ? "chave inconsistente" : "chaves inconsistentes"}
+          </p>
+        )}
+      </WorkspaceHeading>
 
       {environmentRows.length < 2 ? (
         <Card>
@@ -109,11 +97,12 @@ export default async function Page({
         </Card>
       ) : (
         <Card>
-          <CardContent className="overflow-x-auto p-0">
+          <CardContent>
+            <div tabIndex={0} role="region" aria-label="Comparação de chaves por ambiente" className="relative max-w-full overflow-x-auto rounded-lg">
             <table className="w-full min-w-xl text-sm">
               <thead>
                 <tr className="border-b bg-muted/30">
-                  <th className="sticky left-0 bg-card px-4 py-3 text-left font-medium">
+                  <th className="sticky left-0 z-10 bg-card px-4 py-3 text-left font-medium">
                     Chave
                   </th>
                   {environmentRows.map((environment) => (
@@ -139,7 +128,7 @@ export default async function Page({
                       key={key}
                       className={inconsistent ? "bg-destructive/5" : undefined}
                     >
-                      <th className="sticky left-0 border-b bg-card px-4 py-3 text-left font-mono text-xs font-normal">
+                      <th className="sticky left-0 z-10 max-w-36 border-b bg-card px-4 wrap-anywhere py-3 text-left font-mono text-xs font-normal">
                         {key}
                       </th>
                       {environmentRows.map((environment) => {
@@ -153,7 +142,7 @@ export default async function Page({
                             key={environment.id}
                             className="border-b px-4 py-3 text-center"
                           >
-                            <span className="inline-flex items-center gap-1.5">
+                            <span className="relative inline-flex items-center gap-1.5">
                               {exists ? (
                                 <Check className="size-4 text-primary" />
                               ) : (
@@ -171,6 +160,7 @@ export default async function Page({
                 })}
               </tbody>
             </table>
+            </div>
           </CardContent>
         </Card>
       )}

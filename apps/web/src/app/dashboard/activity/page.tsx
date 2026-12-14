@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import Link from "next/link";
 import { ChevronDownIcon } from "lucide-react";
 import {
@@ -97,19 +98,13 @@ export default async function Page({
 
   return (
     <div>
-      <div className="mb-8">
-        <p className="text-sm text-muted-foreground">Registro de segurança</p>
-        <h1 className="mt-1 text-2xl font-semibold">Atividade</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Filtre até 200 eventos recentes e abra o recurso relacionado.
-        </p>
-      </div>
+      <WorkspaceHeading title="Atividade" description="Filtre até 200 eventos recentes e abra o recurso relacionado." />
 
       <Card className="mb-6">
         <CardContent>
           <form
             key={filtersKey}
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+            className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(9rem,auto)_minmax(9rem,auto)]"
           >
             <div className="space-y-2">
               <Label htmlFor="audit-project">Projeto</Label>
@@ -118,7 +113,7 @@ export default async function Page({
                   id="audit-project"
                   name="project"
                   defaultValue={query.project ?? ""}
-                  className="h-8 w-full appearance-none rounded-lg border border-input bg-background py-0 pr-10 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-9 w-full appearance-none rounded-lg border border-input bg-background py-0 pr-10 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <option value="">Todos</option>
                   {projectRows.map((project) => (
@@ -140,7 +135,7 @@ export default async function Page({
                   id="audit-environment"
                   name="environment"
                   defaultValue={query.environment ?? ""}
-                  className="h-8 w-full appearance-none rounded-lg border border-input bg-background py-0 pr-10 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-9 w-full appearance-none rounded-lg border border-input bg-background py-0 pr-10 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <option value="">Todos</option>
                   {environmentRows.map((environment) => (
@@ -162,7 +157,7 @@ export default async function Page({
                   id="audit-action"
                   name="action"
                   defaultValue={query.action ?? ""}
-                  className="h-8 w-full appearance-none rounded-lg border border-input bg-background py-0 pr-10 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-9 w-full appearance-none rounded-lg border border-input bg-background py-0 pr-10 pl-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <option value="">Todas</option>
                   {Object.entries(actionLabels).map(([value, label]) => (
@@ -195,7 +190,7 @@ export default async function Page({
                 defaultValue={query.to ?? ""}
               />
             </div>
-            <div className="flex gap-2 md:col-span-2 xl:col-span-5">
+            <div className="flex flex-wrap gap-2 sm:col-span-2 2xl:col-span-5">
               <Button type="submit">Aplicar filtros</Button>
               <Button variant="outline" asChild>
                 <a href="/dashboard/activity">Limpar filtros</a>
@@ -229,7 +224,7 @@ export default async function Page({
               </Link>
             ))
           ) : (
-            <div className="py-16 text-center">
+            <div className="px-4 py-16 text-center">
               <p className="font-medium">Nenhum evento encontrado</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Ajuste ou limpe os filtros para ampliar a busca.

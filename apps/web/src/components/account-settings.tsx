@@ -111,7 +111,7 @@ export function AccountSettings({
 
   return (
     <Tabs defaultValue="profile">
-      <TabsList>
+      <TabsList className="mb-3 grid h-auto w-full max-w-sm grid-cols-3">
         <TabsTrigger value="profile">Perfil</TabsTrigger>
         <TabsTrigger value="security">Segurança</TabsTrigger>
         <TabsTrigger value="sessions">Sessões</TabsTrigger>

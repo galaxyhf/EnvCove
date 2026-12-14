@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import { and, desc, eq, getDb, gt, isNull, webSessions } from "@envcove/db";
 import { AccountSettings } from "@/components/account-settings";
 import { requireDashboardUser } from "@/lib/authorization";
@@ -39,10 +40,10 @@ export default async function Page() {
     .orderBy(desc(webSessions.lastSeenAt));
   return (
     <div>
-      <div className="mb-8">
-        <p className="text-sm text-muted-foreground">Conta</p>
-        <h1 className="text-2xl font-semibold">Configurações</h1>
-      </div>
+      <WorkspaceHeading
+        title="Configurações"
+        description="Gerencie seu perfil, sua senha e os dispositivos conectados."
+      />
       <AccountSettings
         user={{ name: user.name, email: user.email }}
         sessions={sessions.map((session) => ({

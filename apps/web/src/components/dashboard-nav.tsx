@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   Activity,
+  BookOpen,
   FolderKanban,
   Gauge,
   LogOut,
@@ -49,7 +50,7 @@ function Nav({ name, onNavigate }: { name?: string | null; onNavigate?: () => vo
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center border-b px-5"><Brand href="/dashboard" /></div>
-      <nav aria-label="Espaço de trabalho" className="flex-1 space-y-1 px-3 py-5">
+      <nav aria-label="Espaço de trabalho" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5">
         {links.map(([href, label, Icon]) => (
           <Link
             key={href}
@@ -59,7 +60,7 @@ function Nav({ name, onNavigate }: { name?: string | null; onNavigate?: () => vo
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
               path === href || (href !== "/dashboard" && path.startsWith(`${href}/`))
-                ? "bg-sidebar-accent font-medium text-primary"
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                 : "",
             )}
           >
@@ -67,6 +68,9 @@ function Nav({ name, onNavigate }: { name?: string | null; onNavigate?: () => vo
             {label}
           </Link>
         ))}
+        <Link href="/docs" onClick={onNavigate} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground md:hidden">
+          <BookOpen className="size-4" /> Documentação da CLI
+        </Link>
       </nav>
       <div className="border-t p-3">
         <div className="mb-2 flex items-center gap-3 px-3 py-2">
@@ -91,7 +95,7 @@ export function DashboardNav({ name }: { name?: string | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r bg-sidebar md:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-56 border-r bg-sidebar md:block xl:w-64">
         <Nav name={name} />
       </aside>
       <div className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:hidden">

@@ -20,8 +20,8 @@ export const AuthShell = ({ mode }: { mode: "login" | "register" }) => {
           </p>
         </div>
       </div>
-      <aside className="public-surface hidden items-center justify-center border-l lg:flex lg:p-12">
-        <div className="public-vault-panel relative w-full max-w-lg rounded-xl border bg-card p-9">
+      <aside className="bg-public-surface hidden items-center justify-center border-l lg:flex lg:p-12">
+        <div className="relative w-full max-w-lg rounded-xl border bg-card p-9 shadow-[0_12px_0_-5px_var(--background),0_12px_0_-4px_var(--border)] before:absolute before:top-0 before:left-5 before:h-0.5 before:w-14 before:bg-primary">
           <LockKeyhole className="mb-8 size-9 text-primary" aria-hidden="true" />
           <p className="max-w-[18ch] text-balance text-4xl font-semibold tracking-[-0.055em]">Suas variáveis, prontas para cada ambiente.</p>
           <div className="mt-8 divide-y rounded-md border bg-background">

@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GitCompareArrows } from "lucide-react";
@@ -75,36 +76,21 @@ export default async function Page({
   }));
   return (
     <div>
-      <div className="mb-7">
-        <Link
-          href="/dashboard/projects"
-          className="text-xs text-muted-foreground"
-        >
-          Projetos /
-        </Link>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold">{project.name}</h1>
-            <p className="text-sm text-muted-foreground">
-              {project.description || project.slug}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" asChild>
-              <Link href={`/dashboard/projects/${projectId}/compare`}>
-                <GitCompareArrows />
-                Comparar ambientes
-              </Link>
-            </Button>
-            <EnvironmentCreateDialog projectId={projectId} />
-            <ProjectDeleteDialog
-              projectId={projectId}
-              projectName={project.name}
-            />
-          </div>
-        </div>
-      </div>
-      <div className="mb-5 flex overflow-x-auto border-b">
+      <WorkspaceHeading
+        title={project.name}
+        description={project.description || undefined}
+        context={<Link href="/dashboard/projects" className="rounded-sm hover:text-primary">Projetos</Link>}
+      >
+        <Button variant="outline" asChild>
+          <Link href={`/dashboard/projects/${projectId}/compare`}>
+            <GitCompareArrows />
+            Comparar ambientes
+          </Link>
+        </Button>
+        {envs.length > 0 && <EnvironmentCreateDialog projectId={projectId} />}
+        <ProjectDeleteDialog projectId={projectId} projectName={project.name} />
+      </WorkspaceHeading>
+      {selected && <nav className="mb-5 flex overflow-x-auto border-b" aria-label="Ambientes">
         {envs.map((e) => (
           <Link
             key={e.id}
@@ -115,7 +101,7 @@ export default async function Page({
             {e.name}
           </Link>
         ))}
-      </div>
+      </nav>}
       {selected ? (
         <Card>
           <CardContent className="p-0">

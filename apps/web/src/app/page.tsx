@@ -63,6 +63,12 @@ const workflow = [
   },
 ] as const;
 
+const frameAnimation = {
+  organize: "[animation-name:landing-organize]",
+  protect: "[animation-name:landing-protect]",
+  deliver: "[animation-name:landing-deliver]",
+} as const;
+
 const TerminalFrame = ({ step }: { step: (typeof workflow)[number] }) => (
   <div className="grid content-start gap-4 font-mono text-xs leading-6 sm:text-sm">
     <p className="mb-1 font-sans text-xs text-muted-foreground">{step.caption}</p>
@@ -102,7 +108,7 @@ const sectionSpacing = "mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-24";
 const heading = "text-balance text-3xl font-semibold tracking-tight sm:text-4xl";
 
 const VaultPreview = () => (
-  <figure className="landing-vault public-vault-panel relative mx-auto w-full max-w-xl rounded-xl border bg-card">
+  <figure className="landing-vault relative mx-auto w-full max-w-xl rounded-xl border bg-card shadow-[0_12px_0_-5px_var(--background),0_12px_0_-4px_var(--border)] before:absolute before:top-0 before:left-5 before:h-0.5 before:w-14 before:bg-primary motion-safe:animate-[landing-vault-in_650ms_cubic-bezier(0.22,1,0.36,1)_both]">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
       <span className="flex items-center gap-2 text-sm font-medium">
         <Folder aria-hidden="true" className="size-4 text-primary" /> storefront <span className="font-mono text-muted-foreground">/.env</span>
@@ -140,8 +146,8 @@ const VaultPreview = () => (
 
 const Home = () => (
   <div className="landing min-h-screen bg-background text-foreground">
-    <header className="landing-header sticky top-0 z-40 border-b bg-background">
-      <div className="landing-progress" aria-hidden="true" />
+    <header className="sticky isolate top-0 z-40 border-b bg-background">
+      <div className="landing-progress pointer-events-none absolute inset-x-0 -bottom-px hidden h-0.5 origin-left bg-primary scroll-motion:block scroll-motion:animate-[landing-progress-fill_linear_both] scroll-motion:[animation-timeline:scroll(root_block)]" aria-hidden="true" />
       <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-3 px-5 py-3 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:px-12">
         <Brand />
         <nav aria-label="Seções da página" className="col-span-2 row-start-2 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2 text-sm text-muted-foreground lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mt-0 lg:justify-center lg:gap-x-5 lg:border-0 lg:pt-0">
@@ -158,10 +164,10 @@ const Home = () => (
       </div>
     </header>
     <main>
-      <section className="public-surface border-b">
+      <section className="border-b bg-public-surface">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-10 lg:px-12 lg:py-[92px]">
           <div className="min-w-0">
-            <p className="landing-hero-label mb-6 flex w-fit items-center gap-2 text-sm font-medium text-primary">
+            <p className="mb-6 border-b pb-2 flex w-fit items-center gap-2 text-sm font-medium text-primary">
               <LockKeyhole aria-hidden="true" className="size-4" /> Do painel ao terminal
             </p>
             <h1 className="max-w-[14ch] text-balance text-[clamp(2.3rem,5.6vw,5rem)] leading-[1.02] font-semibold tracking-[-0.055em]">
@@ -178,13 +184,13 @@ const Home = () => (
               <ArrowDown aria-hidden="true" className="size-4" /> Ver o fluxo na prática
             </a>
           </div>
-          <div className="landing-vault-surround min-w-0">
+          <div className="relative isolate min-w-0 py-4 before:pointer-events-none before:absolute before:inset-x-0 before:-inset-y-2 before:-z-10 before:bg-[radial-gradient(circle,#647361_1px,transparent_1px)] before:bg-size-[1rem_1rem] before:[mask-image:radial-gradient(ellipse,black_30%,transparent_78%)]">
             <VaultPreview />
           </div>
         </div>
       </section>
 
-      <section id="recursos" className={sectionSpacing}>
+      <section id="recursos" className={`${sectionSpacing} scroll-mt-10`}>
         <div className="grid gap-8 lg:grid-cols-[0.65fr_1.35fr] lg:gap-14">
           <h2 className={heading}>Uma fonte para todos os ambientes</h2>
           <ul className="grid border-y sm:grid-cols-2">
@@ -200,13 +206,13 @@ const Home = () => (
         </div>
       </section>
 
-      <section id="fluxo" className="border-y bg-card">
+      <section id="fluxo" className="scroll-mt-10 border-y bg-card">
         <div className={sectionSpacing}>
           <h2 className={heading}>Como funciona</h2>
-          <div className="landing-story mt-8 lg:mt-10">
+          <div className="landing-story mt-8 lg:mt-10 story-motion:grid story-motion:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] story-motion:gap-[clamp(2rem,5vw,5rem)] story-motion:[view-timeline-name:--envcove-workflow]">
             <ol className="landing-steps">
               {workflow.map((step, index) => (
-                <li key={step.id} className="landing-step border-t">
+                <li key={step.id} className="border-t py-5 last:border-b story-motion:grid story-motion:min-h-[clamp(15rem,52svh,28rem)] story-motion:content-center">
                   <div className="flex gap-4">
                     <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-sm border border-primary/35 font-mono text-xs text-primary">
                       0{index + 1}
@@ -218,24 +224,26 @@ const Home = () => (
                       </p>
                     </div>
                   </div>
-                  <div className="landing-static-frame mt-4 rounded-lg border bg-background p-4">
+                  <div className="landing-static-frame mt-4 rounded-lg border bg-background p-4 story-motion:sr-only">
                     <TerminalFrame step={step} />
                   </div>
                 </li>
               ))}
             </ol>
 
-            <figure className="landing-story-terminal min-w-0 overflow-hidden rounded-xl border bg-background" aria-hidden="true">
+            <figure className="landing-story-terminal hidden min-w-0 overflow-hidden rounded-xl border bg-background shadow-[0_7px_0_-4px_var(--background),0_7px_0_-3px_var(--border)] story-motion:sticky story-motion:top-[max(7rem,calc((100svh-21rem)/2))] story-motion:block story-motion:self-start" aria-hidden="true">
               <div className="flex items-center justify-between gap-3 border-b px-5 py-4 font-mono text-xs text-muted-foreground">
                 <span className="flex items-center gap-2">
                   <Terminal className="size-4 text-primary" /> ~/storefront
                 </span>
                 <span className="text-primary">envcove</span>
               </div>
-              <div className="landing-story-meter"><span /></div>
+              <div className="h-0.5 bg-border">
+                <span className="block h-full origin-left bg-primary story-motion:animate-[landing-progress-fill_linear_both] story-motion:[animation-timeline:--envcove-workflow] story-motion:[animation-range:cover_24%_cover_74%]" />
+              </div>
               <div className="grid px-5 py-6 sm:px-7">
                 {workflow.map((step) => (
-                  <div key={step.id} className={`landing-frame landing-frame--${step.id}`}>
+                  <div key={step.id} className={`landing-frame landing-frame--${step.id} [grid-area:1/1] [animation-duration:auto] [animation-fill-mode:both] [animation-timing-function:linear] [animation-timeline:--envcove-workflow] ${frameAnimation[step.id]}`}>
                     <TerminalFrame step={step} />
                   </div>
                 ))}
@@ -248,7 +256,7 @@ const Home = () => (
         </div>
       </section>
 
-      <section id="comparativo" className={sectionSpacing}>
+      <section id="comparativo" className={`${sectionSpacing} scroll-mt-10`}>
         <h2 className={heading}>EnvCove e o fluxo manual com .env</h2>
         <p className="mt-4 max-w-[62ch] text-sm leading-6 text-muted-foreground sm:text-base">
           Veja como muda a organização, a entrega e o acompanhamento das variáveis quando o arquivo deixa de ser distribuído manualmente.
@@ -276,7 +284,7 @@ const Home = () => (
         </div>
       </section>
 
-      <section id="seguranca" className="border-y bg-card/45">
+      <section id="seguranca" className="scroll-mt-10 border-y bg-card/45">
         <div className={`${sectionSpacing} grid gap-9 lg:grid-cols-[0.9fr_1fr] lg:gap-16`}>
           <div>
             <LockKeyhole aria-hidden="true" className="mb-5 size-6 text-primary" />
@@ -300,7 +308,7 @@ const Home = () => (
       </section>
 
       <section className={sectionSpacing}>
-        <div className="landing-invite flex flex-wrap items-center justify-between gap-6 rounded-xl border px-5 py-8 sm:px-9 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border border-s-[3px] border-s-primary bg-card px-5 py-8 sm:px-9 sm:py-10">
           <div>
             <h2 className={heading}>Crie o cofre do seu primeiro projeto</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">

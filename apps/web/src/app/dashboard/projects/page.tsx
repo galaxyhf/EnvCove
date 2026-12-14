@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import Link from "next/link";
 import { ArrowRight, FolderKanban } from "lucide-react";
 import {
@@ -32,12 +33,9 @@ export default async function Page() {
     .orderBy(desc(projects.updatedAt));
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="mt-1 text-2xl font-semibold">Projetos</h1>
-        </div>
+      <WorkspaceHeading title="Projetos" description="Gerencie os ambientes e as variáveis de cada projeto.">
         {rows.length > 0 && <ProjectCreateDialog />}
-      </div>
+      </WorkspaceHeading>
       {rows.length ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => (
@@ -45,7 +43,7 @@ export default async function Page() {
               <Card className="h-full transition-colors hover:border-primary/50">
                 <CardContent className="p-5">
                   <div className="flex justify-between">
-                    <FolderKanban className="size-5" />
+                    <FolderKanban aria-hidden="true" className="size-5 text-primary" />
                     <ArrowRight className="size-4" />
                   </div>
                   <h2 className="mt-5 font-medium">{p.name}</h2>

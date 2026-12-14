@@ -1,3 +1,4 @@
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -130,16 +131,12 @@ export default async function Page() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="mt-1 text-2xl font-semibold">Visão geral</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Acompanhe o que mudou e resolva pendências sem procurar em cada
-            projeto.
-          </p>
-        </div>
+      <WorkspaceHeading
+        title="Visão geral"
+        description="Veja projetos recentes, pendências e atividades do seu cofre."
+      >
         {projectRows.length > 0 && <ProjectCreateDialog />}
-      </div>
+      </WorkspaceHeading>
 
       {!projectRows.length ? (
         <Card>

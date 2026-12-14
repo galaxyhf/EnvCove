@@ -1,20 +1,20 @@
 # Design do EnvCove
 
-A home apresenta um cofre fictício ao lado da chamada principal. A prévia mostra o que o usuário verá no produto e mantém os valores ocultos, da mesma forma que o painel. A documentação oferece um índice por tarefa e preserva as versões em português e inglês.
+A home apresenta um cofre fictício ao lado da chamada principal. A prévia mantém os valores ocultos, como no painel. No fluxo da CLI, a rolagem sequencia o terminal em telas grandes e as etapas ficam em linha no celular ou com movimento reduzido. A documentação oferece um índice por tarefa e preserva as versões em português e inglês.
 
 ## Cor e tipografia
 
 | Elemento | Token | Valor |
 | --- | --- | --- |
-| Plano de fundo | `background` | `#0e111b` |
-| Superfície | `card` | `#161b2a` |
-| Texto | `foreground` | `#f3f1fb` |
-| Texto secundário | `muted-foreground` | `#aeb6cc` |
-| Ação e foco | `primary` | `#c9b9ff` |
-| Divisores | `border` | `#2b3346` |
-| Erro | `destructive` | `#ff9aab` |
+| Plano de fundo | `background` | `#121816` |
+| Superfície | `card` | `#1b2521` |
+| Texto | `foreground` | `#f1f2e8` |
+| Texto secundário | `muted-foreground` | `#b4bfb3` |
+| Ação e foco | `primary` | `#d8edb0` |
+| Divisores | `border` | `#36433b` |
+| Erro | `destructive` | `#ffa5a8` |
 
-Geist organiza os títulos, o texto e os controles. Geist Mono distingue chaves, comandos e valores. `globals.css` define os tokens compartilhados pelos componentes shadcn/ui.
+Geist organiza os títulos, o texto e os controles. Geist Mono distingue chaves, comandos e valores. A landing, as páginas de autenticação, a documentação e o painel compartilham os tokens de `globals.css`. Os layouts e estados visuais usam utilitários do Tailwind v4. Os diálogos usam o mesmo tema quando renderizados fora do contêiner da página.
 
 ## Uso no produto
 

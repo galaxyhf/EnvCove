@@ -1,7 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  ArrowUpRight,
   Copy,
   Plus,
   TerminalSquare,
@@ -29,11 +31,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WorkspaceHeading } from "@/components/WorkspaceHeading";
+import { formatDate } from "@/lib/date-time";
 type Token = {
   id: string;
   name: string;
   tokenPrefix: string;
-  createdAt: string;
+  expiresAt: string | null;
+  expired: boolean;
   lastUsedAt: string | null;
 };
 export function CliTokenManager({ tokens }: { tokens: Token[] }) {
@@ -48,11 +53,10 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
   const [revokePending, setRevokePending] = useState(false);
 
   function handleOpenChange(nextOpen: boolean) {
+    if (pending) return;
     setOpen(nextOpen);
-    if (nextOpen) {
-      setCreated(null);
-      setError("");
-    }
+    setCreated(null);
+    setError("");
   }
   async function create(fd: FormData) {
     setPending(true);
@@ -89,25 +93,27 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
       });
 
       if (!response.ok) {
-        setRevokeError("Não foi possível excluir o token. Tente novamente.");
+        setRevokeError("Não foi possível revogar o token. Tente novamente.");
         return;
       }
 
       setTokenToRevoke(null);
       router.refresh();
     } catch {
-      setRevokeError("Não foi possível excluir o token. Tente novamente.");
+      setRevokeError("Não foi possível revogar o token. Tente novamente.");
     } finally {
       setRevokePending(false);
     }
   }
   return (
     <div>
-      <div className="mb-8 flex justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">Acesso</p>
-          <h1 className="text-2xl font-semibold">Tokens da CLI</h1>
-        </div>
+      <WorkspaceHeading
+        title="Tokens da CLI"
+        description="Crie e revogue os tokens que dão acesso aos seus projetos pelo terminal."
+      >
+        <Button variant="outline" asChild>
+          <Link href="/docs#login-cli">Guia da CLI <ArrowUpRight /></Link>
+        </Button>
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
             <Button>
@@ -127,19 +133,24 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
               </DialogDescription>
             </DialogHeader>
             {created ? (
-              <div className="flex gap-2 rounded-md border p-3">
-                <code className="min-w-0 flex-1 break-all text-xs text-primary">
+              <div className="grid gap-3">
+                <code className="rounded-lg border bg-background p-3 text-xs text-primary wrap-anywhere" aria-label="Token criado">
                   {created}
                 </code>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <Button
                   size="sm"
+                  className="justify-self-end"
                   disabled={copyPending}
                   aria-busy={copyPending}
                   onClick={async () => {
                     setCopyPending(true);
+                    setError("");
                     try {
                       await navigator.clipboard.writeText(created);
-                      setOpen(false);
+                      handleOpenChange(false);
+                    } catch {
+                      setError("Não foi possível copiar. Selecione o token e copie manualmente.");
                     } finally {
                       setCopyPending(false);
                     }
@@ -183,57 +194,59 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
             )}
           </DialogContent>
         </Dialog>
-      </div>
-      <div className="overflow-hidden rounded-lg border">
-        {tokens.length ? (
-          tokens.map((t) => (
-            <div
-              key={t.id}
-              className="flex items-center justify-between border-b p-4 last:border-0"
-            >
-              <div className="flex gap-3">
-                <TerminalSquare className="size-5" />
-                <div>
-                  <p className="text-sm font-medium">{t.name}</p>
-                  <p className="font-mono text-xs text-muted-foreground">
-                    {t.tokenPrefix}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span>
-                  {t.lastUsedAt
-                    ? "Usado em " +
-                      new Date(t.lastUsedAt).toLocaleDateString("pt-BR")
-                    : "Nunca usado"}
-                </span>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={`Excluir token ${t.name}`}
-                  onClick={() => {
-                    setRevokeError("");
-                    setTokenToRevoke(t);
-                  }}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="flex flex-col items-center py-16 text-center">
-            <TerminalSquare className="mb-4 size-6 text-primary" />
-            <p className="font-medium">Configure a CLI</p>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Gere um token para conectar esta conta aos seus projetos locais.
-            </p>
-            <Button className="mt-5" onClick={() => handleOpenChange(true)}>
-              <Plus />
-              Criar primeiro token
-            </Button>
+      </WorkspaceHeading>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(15rem,1fr)] xl:items-start">
+        <section className="min-w-0 rounded-xl border bg-card" aria-labelledby="token-list-title">
+          <div className="border-b px-4 py-3 sm:px-5">
+            <h2 id="token-list-title" className="font-semibold">Tokens emitidos</h2>
           </div>
-        )}
+          {tokens.length ? (
+            <ul className="divide-y">
+              {tokens.map((token) => (
+                  <li key={token.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-4 sm:px-5">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold wrap-anywhere">{token.name}</p>
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">{token.tokenPrefix}</p>
+                    </div>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="row-span-2 text-muted-foreground hover:text-destructive"
+                      aria-label={`Revogar token ${token.name}`}
+                      onClick={() => {
+                        setRevokeError("");
+                        setTokenToRevoke(token);
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span>{token.lastUsedAt ? `Último uso em ${formatDate(new Date(token.lastUsedAt))}` : "Nunca usado"}</span>
+                      <span className={token.expired ? "text-destructive" : undefined}>
+                        {token.expiresAt ? `${token.expired ? "Expirou em" : "Expira em"} ${formatDate(new Date(token.expiresAt))}` : "Sem expiração definida"}
+                      </span>
+                    </div>
+                  </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="px-5 py-12 text-center">
+              <TerminalSquare aria-hidden="true" className="mx-auto mb-3 size-6 text-primary" />
+              <p className="font-medium">Nenhum token emitido</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+                Use Novo token para conectar a CLI a esta conta.
+              </p>
+            </div>
+          )}
+        </section>
+        <aside className="rounded-xl border bg-card p-4 sm:p-5">
+          <h2 className="font-semibold">Conectar o terminal</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">Instale a CLI e cole o token quando o login pedir.</p>
+          <pre className="mt-4 overflow-x-auto rounded-lg border bg-background p-3 font-mono text-xs leading-6"><code>{`npm install -g envcove
+envcove login
+envcove whoami`}</code></pre>
+        </aside>
       </div>
       <AlertDialog
         open={Boolean(tokenToRevoke)}
@@ -244,7 +257,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Excluir token {tokenToRevoke?.name}?
+              Revogar token {tokenToRevoke?.name}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               Este token perderá imediatamente o acesso à CLI. Esta ação não
@@ -270,7 +283,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
               }}
             >
               {revokePending ? <Spinner /> : null}
-              {revokePending ? "Excluindo..." : "Excluir token"}
+              {revokePending ? "Revogando..." : "Revogar token"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
