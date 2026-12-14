@@ -50,6 +50,7 @@ export function EnvironmentExportDialog({
   const [error, setError] = useState("");
 
   function handleOpenChange(nextOpen: boolean) {
+    if (pending) return;
     setOpen(nextOpen);
     if (nextOpen) setError("");
   }
@@ -114,7 +115,7 @@ export function EnvironmentExportDialog({
         <form onSubmit={exportFile} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="export-format">Formato do arquivo</Label>
-            <Select value={format} onValueChange={setFormat}>
+            <Select value={format} onValueChange={setFormat} disabled={pending}>
               <SelectTrigger id="export-format" className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -133,6 +134,7 @@ export function EnvironmentExportDialog({
               <Input
                 id="custom-export-filename"
                 value={customFilename}
+                disabled={pending}
                 onChange={(event) => setCustomFilename(event.target.value)}
                 placeholder=".env.meu-ambiente"
                 aria-invalid={Boolean(error)}
@@ -145,10 +147,11 @@ export function EnvironmentExportDialog({
               {error}
             </p>
           ) : null}
+          <span role="status" className="sr-only">{pending ? "Preparando o arquivo de variáveis…" : ""}</span>
           <DialogFooter className="mt-5">
             <Button type="submit" disabled={pending} aria-busy={pending}>
               {pending ? <Spinner /> : <Download />}
-              Baixar {format === "custom" ? customFilename || ".env" : format}
+              {pending ? "Preparando download…" : `Baixar ${format === "custom" ? customFilename || ".env" : format}`}
             </Button>
           </DialogFooter>
         </form>

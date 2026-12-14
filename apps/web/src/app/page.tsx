@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import {
   ArrowRight,
   Braces,
@@ -120,8 +120,8 @@ const Home = () => (
           ))}
         </nav>
         <div className="col-start-2 row-start-1 flex items-center gap-1 sm:gap-2 lg:col-start-3">
-          <Button className="h-11" variant="ghost" asChild><Link href="/login">Entrar</Link></Button>
-          <Button className="h-11" asChild><Link href="/register">Criar conta</Link></Button>
+          <Button className="h-11" variant="ghost" asChild><NavigationLink prefetch href="/login">Entrar</NavigationLink></Button>
+          <Button className="h-11" asChild><NavigationLink prefetch href="/register">Criar conta</NavigationLink></Button>
         </div>
       </div>
     </header>
@@ -136,8 +136,8 @@ const Home = () => (
               Centralize as variáveis de cada ambiente e carregue os segredos no processo com a CLI do EnvCove.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-              <Button className="h-11" asChild><Link href="/register">Criar meu cofre <ArrowRight /></Link></Button>
-              <Button className="h-11" variant="outline" asChild><Link href="/docs"><Terminal /> Documentação da CLI</Link></Button>
+              <Button className="h-11" asChild><NavigationLink prefetch href="/register">Criar meu cofre <ArrowRight /></NavigationLink></Button>
+              <Button className="h-11" variant="outline" asChild><NavigationLink prefetch href="/docs"><Terminal /> Documentação da CLI</NavigationLink></Button>
             </div>
           </div>
           <div className="mt-9 sm:mt-13"><VaultPreview /></div>
@@ -203,9 +203,9 @@ const Home = () => (
               </div>
             </figure>
           </div>
-          <Link href="/docs" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
+          <NavigationLink prefetch href="/docs" className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
             Ver documentação da CLI <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
+          </NavigationLink>
         </div>
       </section>
 
@@ -245,9 +245,9 @@ const Home = () => (
             <p className="mt-4 max-w-[42ch] text-sm leading-6 text-muted-foreground sm:text-base">
               Compare chaves e consulte a atividade dos projetos com os valores ocultos.
             </p>
-            <Link href="/docs#seguranca" className="mt-5 inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
+            <NavigationLink prefetch href="/docs#seguranca" className="mt-5 inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
               Ler sobre segurança <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
+            </NavigationLink>
           </div>
           <ul className="divide-y border-y">
             {security.map(([title, description]) => (
@@ -269,7 +269,7 @@ const Home = () => (
             </p>
           </div>
           <Button size="lg" asChild>
-            <Link href="/register">Criar conta <ArrowRight /></Link>
+            <NavigationLink prefetch href="/register">Criar conta <ArrowRight /></NavigationLink>
           </Button>
         </div>
       </section>
@@ -282,7 +282,7 @@ const Home = () => (
           {sectionLinks.map(([href, label]) => (
             <a key={href} href={href} className="rounded-sm hover:text-foreground">{label}</a>
           ))}
-          <Link href="/docs" className="rounded-sm hover:text-foreground">Documentação</Link>
+          <NavigationLink prefetch href="/docs" className="rounded-sm hover:text-foreground">Documentação</NavigationLink>
         </nav>
       </div>
     </footer>

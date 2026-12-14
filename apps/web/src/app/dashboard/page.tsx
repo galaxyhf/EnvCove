@@ -1,5 +1,5 @@
 import { WorkspaceHeading } from "@/components/WorkspaceHeading";
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import {
   AlertTriangle,
   ArrowRight,
@@ -35,89 +35,78 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   const user = await requireDashboardUser();
   const db = getDb();
-  const projectRows = await db
-    .select()
-    .from(projects)
-    .where(eq(projects.userId, user.id))
-    .orderBy(desc(projects.updatedAt));
-  const environmentRows = await db
-    .select({
-      id: environments.id,
-      name: environments.name,
-      projectId: environments.projectId,
-    })
-    .from(environments)
-    .innerJoin(projects, eq(environments.projectId, projects.id))
-    .where(eq(projects.userId, user.id));
-  const secretRows = await db
-    .select({
-      id: secrets.id,
-      environmentId: secrets.environmentId,
-      key: secrets.key,
-      description: secrets.description,
-    })
-    .from(secrets)
-    .innerJoin(environments, eq(secrets.environmentId, environments.id))
-    .innerJoin(projects, eq(environments.projectId, projects.id))
-    .where(eq(projects.userId, user.id));
-  const unusedTokens = await db
-    .select({ id: cliTokens.id, name: cliTokens.name })
-    .from(cliTokens)
-    .where(
-      and(
-        eq(cliTokens.userId, user.id),
-        isNull(cliTokens.lastUsedAt),
-        isNull(cliTokens.revokedAt),
+  const [projectRows, environmentRows, secretRows, unusedTokens, activity] = await db.batch([
+    db
+      .select({ id: projects.id, name: projects.name })
+      .from(projects)
+      .where(eq(projects.userId, user.id))
+      .orderBy(desc(projects.updatedAt)),
+    db
+      .select({
+        id: environments.id,
+        projectId: environments.projectId,
+      })
+      .from(environments)
+      .innerJoin(projects, eq(environments.projectId, projects.id))
+      .where(eq(projects.userId, user.id)),
+    db
+      .select({
+        environmentId: secrets.environmentId,
+        key: secrets.key,
+        description: secrets.description,
+      })
+      .from(secrets)
+      .innerJoin(environments, eq(secrets.environmentId, environments.id))
+      .innerJoin(projects, eq(environments.projectId, projects.id))
+      .where(eq(projects.userId, user.id)),
+    db
+      .select({ id: cliTokens.id, name: cliTokens.name })
+      .from(cliTokens)
+      .where(
+        and(
+          eq(cliTokens.userId, user.id),
+          isNull(cliTokens.lastUsedAt),
+          isNull(cliTokens.revokedAt),
+        ),
       ),
-    );
-  const activity = await db
-    .select()
-    .from(auditLogs)
-    .where(eq(auditLogs.userId, user.id))
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(6);
+    db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.userId, user.id))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(6),
+  ]);
 
-  const projectSummaries = projectRows.slice(0, 5).map((project) => {
-    const projectEnvironments = environmentRows.filter(
-      (environment) => environment.projectId === project.id,
-    );
-    const environmentIds = new Set(
-      projectEnvironments.map((environment) => environment.id),
-    );
-    const projectSecrets = secretRows.filter((secret) =>
-      environmentIds.has(secret.environmentId),
-    );
-    return {
-      ...project,
-      environmentCount: projectEnvironments.length,
-      secretCount: projectSecrets.length,
-    };
-  });
+  const environmentCounts = new Map<string, number>();
+  const projectByEnvironment = new Map<string, string>();
+  for (const environment of environmentRows) {
+    projectByEnvironment.set(environment.id, environment.projectId);
+    environmentCounts.set(environment.projectId, (environmentCounts.get(environment.projectId) ?? 0) + 1);
+  }
 
+  const secretCounts = new Map<string, number>();
+  const presenceByProject = new Map<string, Map<string, number>>();
+  for (const secret of secretRows) {
+    const projectId = projectByEnvironment.get(secret.environmentId);
+    if (!projectId) continue;
+
+    secretCounts.set(projectId, (secretCounts.get(projectId) ?? 0) + 1);
+    const keyCounts = presenceByProject.get(projectId) ?? new Map<string, number>();
+    keyCounts.set(secret.key, (keyCounts.get(secret.key) ?? 0) + 1);
+    presenceByProject.set(projectId, keyCounts);
+  }
+
+  const projectSummaries = projectRows.slice(0, 5).map((project) => ({
+    ...project,
+    environmentCount: environmentCounts.get(project.id) ?? 0,
+    secretCount: secretCounts.get(project.id) ?? 0,
+  }));
   const inconsistentProjects = projectRows.flatMap((project) => {
-    const projectEnvironments = environmentRows.filter(
-      (environment) => environment.projectId === project.id,
-    );
-    if (projectEnvironments.length < 2) return [];
-    const keys = new Set(
-      secretRows
-        .filter((secret) =>
-          projectEnvironments.some(
-            (environment) => environment.id === secret.environmentId,
-          ),
-        )
-        .map((secret) => secret.key),
-    );
-    const divergentKeys = [...keys].filter((key) =>
-      projectEnvironments.some(
-        (environment) =>
-          !secretRows.some(
-            (secret) =>
-              secret.environmentId === environment.id && secret.key === key,
-          ),
-      ),
-    );
-    return divergentKeys.length ? [{ project, count: divergentKeys.length }] : [];
+    const totalEnvironments = environmentCounts.get(project.id) ?? 0;
+    const keyCounts = presenceByProject.get(project.id);
+    if (totalEnvironments < 2 || !keyCounts) return [];
+    const count = [...keyCounts.values()].filter((presence) => presence < totalEnvironments).length;
+    return count ? [{ project, count }] : [];
   });
   const variablesWithoutDescription = secretRows.filter(
     (secret) => !secret.description.trim(),
@@ -159,7 +148,7 @@ export default async function Page() {
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <ProjectCreateDialog />
-              <Button variant="outline" asChild><Link href="/dashboard/cli-tokens"><TerminalSquare /> Configurar CLI</Link></Button>
+              <Button variant="outline" asChild><NavigationLink href="/dashboard/cli-tokens"><TerminalSquare /> Configurar CLI</NavigationLink></Button>
             </div>
           </CardContent>
         </Card>
@@ -169,7 +158,7 @@ export default async function Page() {
             <section aria-labelledby="overview-projects">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                 <h2 id="overview-projects" className="text-xl font-semibold tracking-tight">Projetos recentes</h2>
-                <Link href="/dashboard/projects" className="rounded-sm text-sm text-primary hover:underline">Ver todos os projetos</Link>
+                <NavigationLink href="/dashboard/projects" className="rounded-sm text-sm text-primary hover:underline">Ver todos os projetos</NavigationLink>
               </div>
               <div className="overflow-hidden rounded-xl border bg-card">
                 <dl className="grid grid-cols-3 border-b bg-background">
@@ -189,7 +178,7 @@ export default async function Page() {
                 <ul className="divide-y">
                   {projectSummaries.map((project) => (
                     <li key={project.id}>
-                      <Link href={`/dashboard/projects/${project.id}`} className="flex items-center gap-3 px-3 py-4 outline-offset-[-3px] hover:bg-accent/70 sm:px-5">
+                      <NavigationLink href={`/dashboard/projects/${project.id}`} className="flex items-center gap-3 px-3 py-4 outline-offset-[-3px] hover:bg-accent/70 sm:px-5">
                         <span className="grid size-10 shrink-0 place-items-center rounded-md border bg-background text-primary">
                           <FolderKanban aria-hidden="true" className="size-4" />
                         </span>
@@ -200,7 +189,7 @@ export default async function Page() {
                           </p>
                         </div>
                         <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                      </Link>
+                      </NavigationLink>
                     </li>
                   ))}
                 </ul>
@@ -212,13 +201,13 @@ export default async function Page() {
                 <ul className="divide-y border-y">
                   {attentionItems.map(({ href, title, detail, icon: Icon }) => (
                     <li key={href}>
-                      <Link href={href} className="flex items-start gap-3 rounded-sm px-2 py-3.5 hover:bg-accent/70">
+                      <NavigationLink href={href} className="flex items-start gap-3 rounded-sm px-2 py-3.5 hover:bg-accent/70">
                         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium wrap-anywhere">{title}</p>
                           <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
                         </div>
-                      </Link>
+                      </NavigationLink>
                     </li>
                   ))}
                 </ul>
@@ -228,7 +217,7 @@ export default async function Page() {
           <section aria-labelledby="overview-activity" className="min-w-0 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8 xl:pl-10">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="overview-activity" className="text-xl font-semibold tracking-tight">Atividade recente</h2>
-              <Link href="/dashboard/activity" className="rounded-sm text-sm text-primary hover:underline">Ver histórico</Link>
+              <NavigationLink href="/dashboard/activity" className="rounded-sm text-sm text-primary hover:underline">Ver histórico</NavigationLink>
             </div>
             {activity.length ? (
               <ol className="ml-1 border-l">
@@ -239,11 +228,11 @@ export default async function Page() {
 
                   return (
                     <li key={item.id} className="relative pb-2 pl-3 before:absolute before:top-3.5 before:-left-1 before:size-2 before:rounded-full before:border before:border-primary before:bg-background">
-                      <Link href={href} className="block rounded-md px-2 py-2 hover:bg-accent/70">
+                      <NavigationLink href={href} className="block rounded-md px-2 py-2 hover:bg-accent/70">
                         <time dateTime={item.createdAt.toISOString()} className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</time>
                         <p className="mt-1 text-sm font-medium">{getAuditActionLabel(item.action)}</p>
                         <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">{Object.values(item.metadata).join(" · ") || "Espaço de trabalho"}</p>
-                      </Link>
+                      </NavigationLink>
                     </li>
                   );
                 })}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Laptop, LogOut, Save, ShieldCheck } from "lucide-react";
 import {
@@ -38,7 +37,6 @@ export function AccountSettings({
   user: { name: string; email: string };
   sessions: WebSession[];
 }) {
-  const router = useRouter();
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
@@ -56,7 +54,6 @@ export function AccountSettings({
       try {
         await updateProfile(formData);
         setProfileMessage("Perfil atualizado.");
-        router.refresh();
       } catch {
         setProfileError(
           "Não foi possível atualizar. Confira os dados e a senha atual.",
@@ -72,7 +69,6 @@ export function AccountSettings({
       try {
         await changePassword(formData);
         setPasswordMessage("Senha alterada e outras sessões encerradas.");
-        router.refresh();
       } catch {
         setPasswordError(
           "Não foi possível alterar. Confirme a senha atual e use ao menos 12 caracteres, com até 72 bytes.",
@@ -87,7 +83,6 @@ export function AccountSettings({
     setSessionError("");
     try {
       await revokeWebSession(sessionId);
-      router.refresh();
     } catch {
       setSessionError("Não foi possível encerrar esta sessão.");
     } finally {
@@ -101,7 +96,6 @@ export function AccountSettings({
     setSessionError("");
     try {
       await revokeOtherWebSessions();
-      router.refresh();
     } catch {
       setSessionError("Não foi possível encerrar as outras sessões.");
     } finally {

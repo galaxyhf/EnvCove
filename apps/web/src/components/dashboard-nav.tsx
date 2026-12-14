@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { Activity, BookOpen, FolderKanban, Gauge, LogOut, Menu, Settings, TerminalSquare } from "lucide-react";
@@ -28,19 +28,19 @@ const WorkspaceLinks = ({ mobile = false, onNavigate }: { mobile?: boolean; onNa
         const active = path === href || (href !== "/dashboard" && path.startsWith(`${href}/`));
 
         return (
-          <Link key={href} href={href} onClick={onNavigate} aria-current={path === href ? "page" : undefined}
+          <NavigationLink key={href} href={href} onClick={onNavigate} aria-current={path === href ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-2 whitespace-nowrap text-sm transition-colors hover:text-primary",
               mobile ? "rounded-md px-3 hover:bg-sidebar-accent" : "border-b-2 border-transparent",
               active ? (mobile ? "bg-sidebar-accent font-semibold text-primary" : "border-primary font-semibold text-primary") : "text-muted-foreground",
             )}>
             <Icon aria-hidden="true" className="size-4 shrink-0" /> {label}
-          </Link>
+          </NavigationLink>
         );
       })}
-      {mobile && <Link href="/docs" onClick={onNavigate} className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-primary">
+      {mobile && <NavigationLink prefetch href="/docs" onClick={onNavigate} className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-primary">
         <BookOpen aria-hidden="true" className="size-4" /> Documentação da CLI
-      </Link>}
+      </NavigationLink>}
     </nav>
   );
 };
@@ -94,9 +94,9 @@ export const DashboardNav = ({ name }: { name?: string | null }) => {
       <div className="hidden border-t lg:block">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-8 xl:px-10">
           <WorkspaceLinks />
-          <Link href="/docs" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-primary">
+          <NavigationLink prefetch href="/docs" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-primary">
             <BookOpen aria-hidden="true" className="size-4" /> Documentação da CLI
-          </Link>
+          </NavigationLink>
         </div>
       </div>
     </header>

@@ -1,5 +1,7 @@
+import Form from "next/form";
+import { ActivityFilterSubmit } from "@/components/ActivityFilterSubmit";
 import { WorkspaceHeading } from "@/components/WorkspaceHeading";
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import { ChevronDownIcon } from "lucide-react";
 import {
   and,
@@ -11,6 +13,7 @@ import {
   gte,
   lte,
   projects,
+  sql,
 } from "@envcove/db";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,34 +50,21 @@ export default async function Page({
     to?: string;
   }>;
 }) {
-  const user = await requireDashboardUser();
-  const query = await searchParams;
+  const [user, query] = await Promise.all([requireDashboardUser(), searchParams]);
   const db = getDb();
-  const projectRows = await db
-    .select({ id: projects.id, name: projects.name })
-    .from(projects)
-    .where(eq(projects.userId, user.id))
-    .orderBy(projects.name);
-  const environmentRows = await db
-    .select({
-      id: environments.id,
-      name: environments.name,
-      projectId: environments.projectId,
-      projectName: projects.name,
-    })
-    .from(environments)
-    .innerJoin(projects, eq(environments.projectId, projects.id))
-    .where(eq(projects.userId, user.id))
-    .orderBy(projects.name, environments.name);
-
+  const owned = eq(projects.userId, user.id);
   const conditions = [eq(auditLogs.userId, user.id)];
-  if (query.project && projectRows.some((project) => project.id === query.project))
-    conditions.push(eq(auditLogs.projectId, query.project));
-  if (
-    query.environment &&
-    environmentRows.some((environment) => environment.id === query.environment)
-  )
-    conditions.push(eq(auditLogs.environmentId, query.environment));
+  if (typeof query.project === "string" && query.project) {
+    const selected = db.select({ id: projects.id }).from(projects)
+      .where(and(owned, eq(sql`${projects.id}::text`, query.project)));
+    conditions.push(sql`(not exists (${selected}) or ${auditLogs.projectId}::text = ${query.project})`);
+  }
+  if (typeof query.environment === "string" && query.environment) {
+    const selected = db.select({ id: environments.id }).from(environments)
+      .innerJoin(projects, eq(environments.projectId, projects.id))
+      .where(and(owned, eq(sql`${environments.id}::text`, query.environment)));
+    conditions.push(sql`(not exists (${selected}) or ${auditLogs.environmentId}::text = ${query.environment})`);
+  }
   if (query.action && actionLabels[query.action])
     conditions.push(eq(auditLogs.action, query.action));
   const from = parseDateInAppTimeZone(query.from);
@@ -82,12 +72,30 @@ export default async function Page({
   if (from) conditions.push(gte(auditLogs.createdAt, from));
   if (to) conditions.push(lte(auditLogs.createdAt, to));
 
-  const rows = await db
-    .select()
-    .from(auditLogs)
-    .where(and(...conditions))
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(200);
+  const [projectRows, environmentRows, rows] = await db.batch([
+    db
+      .select({ id: projects.id, name: projects.name })
+      .from(projects)
+      .where(owned)
+      .orderBy(projects.name),
+    db
+      .select({
+        id: environments.id,
+        name: environments.name,
+        projectId: environments.projectId,
+        projectName: projects.name,
+      })
+      .from(environments)
+      .innerJoin(projects, eq(environments.projectId, projects.id))
+      .where(owned)
+      .orderBy(projects.name, environments.name),
+    db
+      .select()
+      .from(auditLogs)
+      .where(and(...conditions))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(200),
+  ]);
   const filtersKey = [
     query.project,
     query.environment,
@@ -103,7 +111,7 @@ export default async function Page({
       <Card className="mb-6">
         <CardContent>
           <h2 className="mb-4 font-semibold">Filtros</h2>
-          <form
+          <Form action="/dashboard/activity" scroll={false}
             key={filtersKey}
             className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(9rem,auto)_minmax(9rem,auto)]"
           >
@@ -192,12 +200,12 @@ export default async function Page({
               />
             </div>
             <div className="flex flex-wrap gap-2 sm:col-span-2 2xl:col-span-5">
-              <Button type="submit">Aplicar filtros</Button>
+              <ActivityFilterSubmit />
               <Button variant="outline" asChild>
-                <a href="/dashboard/activity">Limpar filtros</a>
+                <NavigationLink href="/dashboard/activity" scroll={false} pendingLabel="Limpando filtros…">Limpar filtros</NavigationLink>
               </Button>
             </div>
-          </form>
+          </Form>
         </CardContent>
       </Card>
 
@@ -209,7 +217,7 @@ export default async function Page({
           </div>
           {rows.length ? (
             rows.map((item) => (
-              <Link
+              <NavigationLink
                 key={item.id}
                 href={getAuditHref(item)}
                 className="flex flex-col gap-2 border-b p-4 last:border-0 hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
@@ -226,7 +234,7 @@ export default async function Page({
                 <time className="shrink-0 text-xs text-muted-foreground">
                   {formatDateTime(item.createdAt)}
                 </time>
-              </Link>
+              </NavigationLink>
             ))
           ) : (
             <div className="px-4 py-16 text-center">

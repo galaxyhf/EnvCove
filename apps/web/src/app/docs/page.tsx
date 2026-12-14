@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import { ArrowRight } from "lucide-react";
 import { CodeSnippet } from "@/components/CodeSnippet";
 import { Brand } from "@/components/Brand";
@@ -51,9 +51,9 @@ const DocsPage = async ({ searchParams }: { searchParams: Promise<{ lang?: strin
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8 lg:px-12">
           <Brand />
           <Button variant="outline" asChild>
-            <Link href={alternate === "en" ? "/docs?lang=en" : "/docs"} hrefLang={alternate === "en" ? "en" : "pt-BR"}>
+            <NavigationLink prefetch pendingLabel={language === "en" ? "Opening page…" : "Abrindo página…"} href={alternate === "en" ? "/docs?lang=en" : "/docs"} hrefLang={alternate === "en" ? "en" : "pt-BR"}>
               {content[alternate].language}
-            </Link>
+            </NavigationLink>
           </Button>
         </div>
       </header>
@@ -61,7 +61,7 @@ const DocsPage = async ({ searchParams }: { searchParams: Promise<{ lang?: strin
         <div className="min-w-0 border-b py-9 lg:col-start-2 lg:row-start-1 lg:py-12">
           <h1 className="text-balance text-4xl font-semibold tracking-[-0.06em] sm:text-6xl">{text.heading}</h1>
           <p className="mt-4 max-w-[56ch] text-base leading-7 text-muted-foreground">{text.intro}</p>
-          <Button className="mt-5 w-fit" asChild><Link href="/dashboard/cli-tokens">{text.tokenLink} <ArrowRight /></Link></Button>
+          <Button className="mt-5 w-fit" asChild><NavigationLink pendingLabel={language === "en" ? "Opening page…" : "Abrindo página…"} href="/dashboard/cli-tokens">{text.tokenLink} <ArrowRight /></NavigationLink></Button>
         </div>        <nav aria-label={text.index} className="border-b py-4 lg:sticky lg:top-16 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start lg:border-r lg:border-b-0 lg:py-12 lg:pr-6">
           <p className="mb-2 text-sm font-semibold">{text.index}</p>
           <ul className="flex flex-wrap gap-x-3 gap-y-1 lg:flex-col">

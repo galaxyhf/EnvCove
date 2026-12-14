@@ -107,8 +107,7 @@ export function ProjectDeleteDialog({
       errorMessage="Não foi possível excluir o projeto. Tente novamente."
       onDelete={async () => {
         await deleteProject(projectId);
-        router.push("/dashboard/projects");
-        router.refresh();
+        router.replace("/dashboard/projects");
       }}
     />
   );

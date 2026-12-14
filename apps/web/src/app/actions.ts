@@ -63,32 +63,20 @@ export async function createProject(formData: FormData) {
     suffix += 1;
   }
 
-  const [project] = await db
-    .insert(projects)
-    .values({ userId: user.id, slug, ...input })
-    .returning();
-  await db
-    .insert(environments)
-    .values([
-      {
-        projectId: project.id,
-        name: "Desenvolvimento",
-        slug: "development",
-        description: "Ambiente de desenvolvimento",
-      },
-      {
-        projectId: project.id,
-        name: "Produção",
-        slug: "production",
-        description: "Ambiente de produção",
-      },
-    ]);
-  await audit({
-    userId: user.id,
-    projectId: project.id,
-    action: "project.created",
-    metadata: { name: project.name },
-  });
+  const projectId = randomUUID();
+  await db.batch([
+    db.insert(projects).values({ id: projectId, userId: user.id, slug, ...input }),
+    db.insert(environments).values([
+      { projectId, name: "Desenvolvimento", slug: "development", description: "Ambiente de desenvolvimento" },
+      { projectId, name: "Produção", slug: "production", description: "Ambiente de produção" },
+    ]),
+    db.insert(auditLogs).values({
+      userId: user.id,
+      projectId,
+      action: "project.created",
+      metadata: { name: input.name },
+    }),
+  ]);
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/projects");
 }
@@ -121,21 +109,18 @@ export async function createEnvironment(projectId: string, formData: FormData) {
     suffix += 1;
   }
 
-  const [environment] = await db
-    .insert(environments)
-    .values({ projectId, slug, ...input })
-    .returning();
-  await audit({
-    userId: user.id,
-    projectId,
-    environmentId: environment.id,
-    action: "environment.created",
-    metadata: { name: environment.name },
-  });
-  await db
-    .update(projects)
-    .set({ updatedAt: new Date() })
-    .where(eq(projects.id, projectId));
+  const environmentId = randomUUID();
+  await db.batch([
+    db.insert(environments).values({ id: environmentId, projectId, slug, ...input }),
+    db.insert(auditLogs).values({
+      userId: user.id,
+      projectId,
+      environmentId,
+      action: "environment.created",
+      metadata: { name: input.name },
+    }),
+    db.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, projectId)),
+  ]);
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/projects/${projectId}`);
 }

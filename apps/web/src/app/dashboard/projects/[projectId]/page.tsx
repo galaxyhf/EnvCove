@@ -1,5 +1,5 @@
 import { WorkspaceHeading } from "@/components/WorkspaceHeading";
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, GitCompareArrows, Layers3 } from "lucide-react";
 import {
@@ -8,9 +8,11 @@ import {
   environments,
   eq,
   getDb,
+  inArray,
   projects,
   secrets,
   secretVersions,
+  sql,
 } from "@envcove/db";
 import { requireDashboardUser } from "@/lib/authorization";
 import { Button } from "@/components/ui/button";
@@ -30,62 +32,73 @@ export default async function Page({
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ env?: string }>;
 }) {
-  const user = await requireDashboardUser();
-  const { projectId } = await params;
-  const query = await searchParams;
+  const [user, { projectId }, query] = await Promise.all([requireDashboardUser(), params, searchParams]);
   const db = getDb();
-  const [project] = await db
-    .select()
-    .from(projects)
-    .where(and(eq(projects.id, projectId), eq(projects.userId, user.id)))
-    .limit(1);
-  if (!project) notFound();
-  const envs = await db
-    .select()
+  const requestedEnv = typeof query.env === "string" && query.env.length <= 64 ? query.env : "";
+  const owned = and(eq(projects.id, projectId), eq(projects.userId, user.id));
+  const selectedEnvironment = db
+    .select({ id: environments.id })
     .from(environments)
-    .where(eq(environments.projectId, projectId))
-    .orderBy(environments.name);
-  const selected =
-    envs.find((e) => e.id === query.env || e.slug === query.env) ?? envs[0];
-  const secretRows = selected
-    ? await db
-        .select({ id: secrets.id, key: secrets.key, description: secrets.description, updatedAt: secrets.updatedAt })
-        .from(secrets)
-        .where(eq(secrets.environmentId, selected.id))
-        .orderBy(secrets.key)
-    : [];
-  const versions = selected
-    ? await db
-        .select({
-          secretId: secretVersions.secretId,
-          createdAt: secretVersions.createdAt,
-        })
-        .from(secretVersions)
-        .innerJoin(secrets, eq(secretVersions.secretId, secrets.id))
-        .where(eq(secrets.environmentId, selected.id))
-        .orderBy(desc(secretVersions.createdAt))
-    : [];
-  const list: SecretListItem[] = secretRows.map((s) => ({
-    id: s.id,
-    key: s.key,
-    description: s.description,
-    updatedAt: s.updatedAt.toISOString(),
-    versions: versions
-      .filter((v) => v.secretId === s.id)
-      .map((v) => v.createdAt.toISOString()),
-  }));
+    .innerJoin(projects, eq(environments.projectId, projects.id))
+    .where(owned)
+    .orderBy(
+      sql`case when ${environments.id}::text = ${requestedEnv} or ${environments.slug} = ${requestedEnv} then 0 else 1 end`,
+      environments.name,
+      environments.id,
+    )
+    .limit(1);
+
+  const [[project], envs, secretRows, versions] = await db.batch([
+    db.select({ name: projects.name, description: projects.description }).from(projects).where(owned).limit(1),
+    db
+      .select({ id: environments.id, name: environments.name, slug: environments.slug })
+      .from(environments)
+      .innerJoin(projects, eq(environments.projectId, projects.id))
+      .where(owned)
+      .orderBy(environments.name, environments.id),
+    db
+      .select({ id: secrets.id, environmentId: secrets.environmentId, key: secrets.key, description: secrets.description, updatedAt: secrets.updatedAt })
+      .from(secrets)
+      .where(inArray(secrets.environmentId, selectedEnvironment))
+      .orderBy(secrets.key),
+    db
+      .select({ secretId: secretVersions.secretId, createdAt: secretVersions.createdAt })
+      .from(secretVersions)
+      .innerJoin(secrets, eq(secretVersions.secretId, secrets.id))
+      .where(inArray(secrets.environmentId, selectedEnvironment))
+      .orderBy(desc(secretVersions.createdAt)),
+  ]);
+  if (!project) notFound();
+
+  const selected = envs.find((environment) => environment.id === requestedEnv || environment.slug === requestedEnv) ?? envs[0];
+  const historyBySecret = new Map<string, string[]>();
+  for (const version of versions) {
+    const dates = historyBySecret.get(version.secretId) ?? [];
+    dates.push(version.createdAt.toISOString());
+    historyBySecret.set(version.secretId, dates);
+  }
+
+  const list: SecretListItem[] = secretRows
+    .filter((secret) => secret.environmentId === selected?.id)
+    .map(({ id, key, description, updatedAt }) => ({
+      id,
+      key,
+      description,
+      updatedAt: updatedAt.toISOString(),
+      versions: historyBySecret.get(id) ?? [],
+    }));
   return (
     <div>
       <WorkspaceHeading
         title={project.name}
         description={project.description || undefined}
-        context={<Link href="/dashboard/projects" className="inline-flex items-center gap-2 rounded-sm hover:text-primary"><ArrowLeft aria-hidden="true" className="size-4" /> Projetos</Link>}
+        context={<NavigationLink href="/dashboard/projects" className="inline-flex items-center gap-2 rounded-sm hover:text-primary"><ArrowLeft aria-hidden="true" className="size-4" /> Projetos</NavigationLink>}
       >
         <Button variant="outline" asChild>
-          <Link href={`/dashboard/projects/${projectId}/compare`}>
+          <NavigationLink href={`/dashboard/projects/${projectId}/compare`}>
             <GitCompareArrows />
             Comparar ambientes
-          </Link>
+          </NavigationLink>
         </Button>
         {envs.length > 0 && <EnvironmentCreateDialog projectId={projectId} />}
         <ProjectDeleteDialog projectId={projectId} projectName={project.name} />
@@ -94,14 +107,16 @@ export default async function Page({
         {selected && <nav className="flex min-w-0 gap-1 overflow-x-auto rounded-lg border bg-card p-1 lg:sticky lg:top-36 lg:grid lg:p-2" aria-label="Ambientes">
           <p className="hidden px-3 pt-1 pb-2 text-sm font-semibold lg:block">Ambientes</p>
           {envs.map((e) => (
-            <Link
+            <NavigationLink
               key={e.id}
               href={`?env=${e.id}`}
-              aria-current={selected?.id === e.id ? "page" : undefined}
+              scroll={false}
+              pendingLabel="Carregando ambiente…"
+              aria-current={selected.id === e.id ? "page" : undefined}
               className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md px-3 text-sm transition-colors ${selected.id === e.id ? "bg-accent font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
               <Layers3 aria-hidden="true" className="size-4" /> {e.name}
-            </Link>
+            </NavigationLink>
           ))}
         </nav>}
         {selected ? (

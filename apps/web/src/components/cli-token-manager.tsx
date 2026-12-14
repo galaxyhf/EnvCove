@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
+import { NavigationLink } from "@/components/NavigationLink";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type FormEvent, useState, useTransition } from "react";
 import {
   ArrowUpRight,
   Copy,
@@ -44,6 +44,7 @@ type Token = {
 };
 export function CliTokenManager({ tokens }: { tokens: Token[] }) {
   const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -59,22 +60,25 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
     setCreated(null);
     setError("");
   }
-  async function create(fd: FormData) {
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || refreshing) return;
+    const data = new FormData(event.currentTarget);
     setPending(true);
     setError("");
     try {
       const r = await fetch("/api/cli-tokens", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: fd.get("name") }),
+        body: JSON.stringify({ name: data.get("name") }),
       });
-      const data = await r.json();
+      const result = await r.json();
       if (!r.ok) {
         setError("Não foi possível criar o token. Verifique o nome.");
         return;
       }
-      setCreated(data.token);
-      router.refresh();
+      setCreated(result.token);
+      startRefresh(() => router.refresh());
     } catch {
       setError("Não foi possível criar o token. Tente novamente.");
     } finally {
@@ -82,7 +86,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
     }
   }
   async function revoke() {
-    if (!tokenToRevoke) return;
+    if (!tokenToRevoke || revokePending || refreshing) return;
 
     setRevokePending(true);
     setRevokeError("");
@@ -99,7 +103,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
       }
 
       setTokenToRevoke(null);
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch {
       setRevokeError("Não foi possível revogar o token. Tente novamente.");
     } finally {
@@ -113,7 +117,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
         description="Crie e revogue os tokens que dão acesso aos seus projetos pelo terminal."
       >
         <Button variant="outline" asChild>
-          <Link href="/docs#login-cli">Guia da CLI <ArrowUpRight /></Link>
+          <NavigationLink prefetch href="/docs#login-cli">Guia da CLI <ArrowUpRight /></NavigationLink>
         </Button>
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
@@ -162,7 +166,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
                 </Button>
               </div>
             ) : (
-              <form action={create} className="space-y-4">
+              <form onSubmit={create} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="token-name">
                     Nome{" "}
@@ -185,7 +189,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
                 ) : null}
                 <Button
                   className="w-full"
-                  disabled={pending}
+                  disabled={pending || refreshing}
                   aria-busy={pending}
                 >
                   {pending ? <Spinner /> : null}
@@ -199,8 +203,11 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(15rem,1fr)] xl:items-start">
         <section className="min-w-0 rounded-xl border bg-card" aria-labelledby="token-list-title">
-          <div className="border-b px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
             <h2 id="token-list-title" className="font-semibold">Tokens emitidos</h2>
+            <span role="status" className="inline-flex items-center gap-2 text-xs text-muted-foreground [&_svg]:size-3.5">
+              {refreshing && <><Spinner /> Atualizando lista de tokens…</>}
+            </span>
           </div>
           {tokens.length ? (
             <ul className="divide-y">
@@ -214,6 +221,7 @@ export function CliTokenManager({ tokens }: { tokens: Token[] }) {
                       size="icon"
                       variant="ghost"
                       className="row-span-2 text-muted-foreground hover:text-destructive"
+                      disabled={refreshing}
                       aria-label={`Revogar token ${token.name}`}
                       onClick={() => {
                         setRevokeError("");

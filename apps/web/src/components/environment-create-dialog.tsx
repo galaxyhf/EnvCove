@@ -23,6 +23,7 @@ export function EnvironmentCreateDialog({ projectId }: { projectId: string }) {
   const [pending, startTransition] = useTransition();
 
   function handleOpenChange(nextOpen: boolean) {
+    if (pending) return;
     setOpen(nextOpen);
     if (nextOpen) setError("");
   }

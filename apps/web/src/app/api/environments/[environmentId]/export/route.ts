@@ -1,9 +1,9 @@
 import { decryptSecret } from "@envcove/crypto";
-import { eq, getDb, secrets } from "@envcove/db";
+import { and, environments, eq, getDb, projects, secrets } from "@envcove/db";
 import { serializeEnv } from "@envcove/shared";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
-import { ownedEnvironment, requireUser } from "@/lib/authorization";
+import { requireUser } from "@/lib/authorization";
 import { readRequestJson } from "@/lib/request-json";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -25,14 +25,21 @@ export const POST = async (
   }).safeParse(await readRequestJson(request));
   if (!options.success) return Response.json({ error: "Nome de arquivo inválido." }, { status: 400 });
 
-  const ownership = await ownedEnvironment(environmentId, user.id);
-  if (!ownership) return Response.json({ error: "Ambiente não encontrado." }, { status: 404 });
-  const rows = await getDb().select().from(secrets).where(eq(secrets.environmentId, environmentId)).orderBy(secrets.key);
+  const entries = await getDb()
+    .select({ projectId: projects.id, secret: secrets })
+    .from(environments)
+    .innerJoin(projects, eq(environments.projectId, projects.id))
+    .leftJoin(secrets, eq(secrets.environmentId, environments.id))
+    .where(and(eq(environments.id, environmentId), eq(projects.userId, user.id)))
+    .orderBy(secrets.key);
+  const [environment] = entries;
+  if (!environment) return Response.json({ error: "Ambiente não encontrado." }, { status: 404 });
+  const rows = entries.flatMap(({ secret }) => secret ? [secret] : []);
   try {
     const content = serializeEnv(rows.map((row) => ({ key: row.key, value: decryptSecret(row) })));
     await audit({
       userId: user.id,
-      projectId: ownership.project.id,
+      projectId: environment.projectId,
       environmentId,
       action: "secrets.exported",
       metadata: { count: String(rows.length) },

@@ -1,10 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Braces, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { SecretListItem, SecretRow } from "@/components/secret-row";
+import { type SecretListItem, SecretRow } from "@/components/secret-row";
+
+const MemoizedSecretRow = memo(SecretRow);
 
 function normalizeSearch(value: string) {
   return value
@@ -25,17 +27,14 @@ export function ProjectSecretSearch({
   emptyActions?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
+  const searchIndex = useMemo(
+    () => secrets.map((secret) => ({ secret, label: normalizeSearch(`${secret.key} ${secret.description}`) })),
+    [secrets],
+  );
   const normalizedQuery = normalizeSearch(query.trim());
-  const filteredSecrets = useMemo(() => {
-    if (!normalizedQuery) return secrets;
-
-    return secrets.filter((secret) =>
-      normalizeSearch(`${secret.key} ${secret.description}`).includes(
-        normalizedQuery,
-      ),
-    );
-  }, [normalizedQuery, secrets]);
-
+  const filteredSecrets = normalizedQuery
+    ? searchIndex.filter(({ label }) => label.includes(normalizedQuery)).map(({ secret }) => secret)
+    : secrets;
   if (!secrets.length) {
     return (
       <div className="flex flex-col items-center px-5 py-16 text-center">
@@ -71,7 +70,7 @@ export function ProjectSecretSearch({
       </div>
       {filteredSecrets.length ? (
         filteredSecrets.map((secret) => (
-          <SecretRow
+          <MemoizedSecretRow
             key={secret.id}
             secret={secret}
             environmentId={environmentId}

@@ -88,7 +88,7 @@ export function SecretRow({
       setActionError("");
       return;
     }
-    if (revealing) return;
+    if (revealing || copying) return;
     setRevealing(true);
     setActionError("");
     try {
@@ -103,7 +103,7 @@ export function SecretRow({
     }
   }
   async function copy() {
-    if (copying) return;
+    if (copying || revealing) return;
     setCopying(true);
     setActionError("");
     try {
@@ -149,7 +149,7 @@ export function SecretRow({
         </p>
       </div>
       <code className="truncate rounded-md bg-muted/60 px-3 py-2 text-xs">
-        {value ?? "••••••••••••••••"}
+        {revealing ? "Revelando valor…" : value ?? "••••••••••••••••"}
       </code>
       <time className="text-xs text-muted-foreground">
         {new Date(secret.updatedAt).toLocaleDateString("pt-BR")}
@@ -158,7 +158,7 @@ export function SecretRow({
         <Button
           size="icon-sm"
           variant="ghost"
-          disabled={revealing}
+          disabled={revealing || copying}
           aria-busy={revealing}
           aria-label={value !== null ? `Ocultar ${secret.key}` : `Revelar ${secret.key}`}
           title={value !== null ? "Ocultar valor" : "Revelar valor"}
@@ -173,7 +173,7 @@ export function SecretRow({
         <Button
           size="icon-sm"
           variant="ghost"
-          disabled={copying}
+          disabled={copying || revealing}
           aria-busy={copying}
           aria-label={copied ? `${secret.key} copiada` : `Copiar ${secret.key}`}
           title={copied ? "Copiado" : "Copiar valor"}
@@ -328,6 +328,7 @@ export function SecretRow({
           </AlertDialogContent>
         </AlertDialog>
       </div>
+      <span role="status" className="sr-only">{revealing ? "Revelando valor…" : copying ? "Copiando valor…" : ""}</span>
       {actionError ? (
         <p
           className="text-sm text-destructive lg:col-span-4"
